@@ -19,7 +19,7 @@ from app.dto.api.workspace_member import WorkspaceMemberRole
 router = APIRouter(
     prefix="/workspaces/{workspace_id}/tasks",
     tags=["tasks"],
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(get_current_user, scope="function")],
 )
 
 

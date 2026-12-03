@@ -6,20 +6,16 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import select
+from sqlmodel import col, delete, select
 
 from app.core.config import settings
 from app.core.timeutils import utcnow
-from app.dto.repository import (
-    ClientSessionCreateData,
-    RefreshTokenCreateData,
-)
+from app.auth.jobs import purge_expired_sessions_task
+from app.auth.models import ClientSession, RefreshToken
 from app.main import app
-from app.models import ClientSession, RefreshToken
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.messaging.celery_app import celery_app
 from app.users.models import User
-from app.workers.tasks import purge_expired_sessions_task
 
 
 async def _seed_expired_and_live() -> tuple[object, object, object, object]:
@@ -31,33 +27,26 @@ async def _seed_expired_and_live() -> tuple[object, object, object, object]:
             session.add(user)
             await session.flush()
             await session.refresh(user)
-            expired = await uow.client_sessions.create(
-                ClientSessionCreateData(user_id=user.id)
-            )
-            live = await uow.client_sessions.create(
-                ClientSessionCreateData(user_id=user.id)
-            )
+            expired = ClientSession(user_id=user.id)
+            live = ClientSession(user_id=user.id)
+            session.add(expired)
+            session.add(live)
+            await session.flush()
 
-            expired_token = await uow.refresh_tokens.create(
-                RefreshTokenCreateData(
-                    client_session_id=expired.id,
-                    token_hash=f"expired-{uuid4()}",
-                )
+            expired_token = RefreshToken(
+                client_session_id=expired.id,
+                token_hash=f"expired-{uuid4()}",
             )
-            live_token = await uow.refresh_tokens.create(
-                RefreshTokenCreateData(
-                    client_session_id=live.id,
-                    token_hash=f"live-{uuid4()}",
-                )
+            live_token = RefreshToken(
+                client_session_id=live.id,
+                token_hash=f"live-{uuid4()}",
             )
-            await uow.client_sessions.set_active_token_id(
-                client_id=expired.id,
-                token_id=expired_token.id,
-            )
-            await uow.client_sessions.set_active_token_id(
-                client_id=live.id,
-                token_id=live_token.id,
-            )
+            session.add(expired_token)
+            session.add(live_token)
+            await session.flush()
+            expired.active_token_id = expired_token.id
+            live.active_token_id = live_token.id
+            await session.flush()
 
             orm_expired = await session.get(ClientSession, expired.id)
             assert orm_expired is not None
@@ -72,7 +61,12 @@ async def _purge_expired() -> int:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
         async with UnitOfWork(session) as uow:
-            return await uow.client_sessions.delete_expired()
+            result = await session.exec(
+                delete(ClientSession).where(
+                    col(ClientSession.expires_at) <= utcnow()
+                )
+            )
+            return result.rowcount or 0
 
 
 async def _exists(model: type, identity: object) -> bool:
@@ -123,7 +117,7 @@ def test_purge_celery_task_invokes_job(
         called.append(True)
 
     monkeypatch.setattr(
-        "app.workers.tasks.run_purge_expired_sessions",
+        "app.auth.jobs.run_purge_expired_sessions",
         fake,
     )
     purge_expired_sessions_task.delay()

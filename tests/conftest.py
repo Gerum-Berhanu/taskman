@@ -9,16 +9,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
-from sqlmodel import SQLModel
+from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 import app.models  # noqa: F401 - register models on metadata
-from app.core.security import hash_refresh_token
+from app.auth.models import ClientSession, RefreshToken
+from app.auth.utils import hash_refresh_token
 from app.core.timeutils import utcnow
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.dependencies import get_uow
 from app.main import app
-from app.models import ClientSession
 from app.infrastructure.messaging.celery_app import celery_app
 from app.users import service as users_service
 
@@ -101,9 +101,12 @@ async def _expire_session_for_refresh(refresh_token: str) -> None:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
         async with UnitOfWork(session) as uow:
-            row = await uow.refresh_tokens.get_by_token_hash(
-                hash_refresh_token(refresh_token)
+            result = await session.exec(
+                select(RefreshToken).where(
+                    RefreshToken.token_hash == hash_refresh_token(refresh_token)
+                )
             )
+            row = result.first()
             assert row is not None
             client_session = await session.get(ClientSession, row.client_session_id)
             assert client_session is not None

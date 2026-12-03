@@ -6,7 +6,8 @@ from fastapi import Path
 from pydantic import UUID4
 
 from app.exceptions import WorkspaceForbiddenError
-from app.dependencies.service import CurrentUserDep, WorkspaceMemberServiceDep
+from app.auth.dependencies import CurrentUserDep
+from app.dependencies.service import WorkspaceMemberServiceDep
 from app.dto.api.workspace_member import WorkspaceMemberRole
 
 

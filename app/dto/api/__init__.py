@@ -1,6 +1,6 @@
 """HTTP-boundary DTOs (request/response contracts)."""
 
-from app.dto.api.auth import (
+from app.auth.schemas import (
     AccessTokenResponse,
     LoginCredentials,
     RegisterPendingResponse,

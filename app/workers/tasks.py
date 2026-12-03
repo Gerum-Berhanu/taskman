@@ -6,7 +6,6 @@ from uuid import UUID
 
 from app.infrastructure.messaging.celery_app import celery_app
 from app.jobs.export.task_export import run_tasks_export
-from app.jobs.purge.expired_sessions import run_purge_expired_sessions
 
 
 def _run_async(factory: Callable[[], Coroutine[Any, Any, None]]) -> None:
@@ -38,6 +37,3 @@ def export_workspace_tasks(
     )
 
 
-@celery_app.task(name="taskman.purge_expired_client_sessions")
-def purge_expired_sessions_task() -> None:
-    _run_async(run_purge_expired_sessions)

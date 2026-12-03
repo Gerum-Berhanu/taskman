@@ -9,8 +9,6 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.infrastructure.database.session import async_session_factory
 from app.observability.events.ops import AFTER_COMMIT_FAILED
 from app.observability.log_event import log_event
-from app.repositories.client_session import ClientSessionRepository
-from app.repositories.refresh_token import RefreshTokenRepository
 from app.repositories.task import TaskRepository
 from app.repositories.workspace import WorkspaceRepository
 from app.repositories.workspace_member import WorkspaceMemberRepository
@@ -33,8 +31,6 @@ class UnitOfWork:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.tasks = TaskRepository(session)
-        self.refresh_tokens = RefreshTokenRepository(session)
-        self.client_sessions = ClientSessionRepository(session)
         self.workspaces = WorkspaceRepository(session)
         self.workspace_members = WorkspaceMemberRepository(session)
         self._after_commit: list[Callable[[], None]] = []

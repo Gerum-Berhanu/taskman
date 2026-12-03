@@ -7,7 +7,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.status import (
     HTTP_400_BAD_REQUEST,
-    HTTP_401_UNAUTHORIZED,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
     HTTP_429_TOO_MANY_REQUESTS,
@@ -28,23 +27,6 @@ class AppError(Exception):
     status_code: int = 500
     detail: str = "Something went wrong"
     headers: dict[str, str] | None = None
-
-
-class InvalidCredentialsError(AppError):
-    status_code = HTTP_401_UNAUTHORIZED
-    detail = "Incorrect email or password"
-    headers = {"WWW-Authenticate": "Bearer"}
-
-
-class InvalidTokenError(AppError):
-    status_code = HTTP_401_UNAUTHORIZED
-    detail = "Could not validate credentials"
-    headers = {"WWW-Authenticate": "Bearer"}
-
-
-class SessionNotFoundError(AppError):
-    status_code = HTTP_404_NOT_FOUND
-    detail = "Session not found"
 
 
 class AssigneeNotInWorkspaceError(AppError):

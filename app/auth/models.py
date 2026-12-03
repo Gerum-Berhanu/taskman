@@ -1,11 +1,20 @@
 from datetime import datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlmodel import Field
 
 from app.core.config import settings
 from app.core.timeutils import UTCDateTime, utcnow
 from app.models.base import BaseTable
+
+
+class RefreshToken(BaseTable, table=True):
+    __tablename__: str = "refresh_tokens"
+
+    client_session_id: UUID = Field(
+        foreign_key="client_sessions.id", ondelete="CASCADE", index=True
+    )
+    token_hash: str = Field(unique=True)
 
 
 class ClientSession(BaseTable, table=True):
@@ -15,7 +24,7 @@ class ClientSession(BaseTable, table=True):
     active_token_id: UUID | None = Field(
         default=None, foreign_key="refresh_tokens.id", ondelete="SET NULL", unique=True
     )
-    device_id: UUID = Field(unique=True)
+    device_id: UUID = Field(default_factory=uuid4, unique=True)
     rotated_at: datetime | None = Field(default=None, sa_type=UTCDateTime)
     expires_at: datetime = Field(
         default_factory=lambda: (

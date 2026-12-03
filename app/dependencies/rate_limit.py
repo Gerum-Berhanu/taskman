@@ -15,7 +15,7 @@ from app.exceptions import (
     ServiceUnavailableError,
     UnknownClientError,
 )
-from app.dependencies.service import CurrentUserDep
+from app.auth.dependencies import CurrentUserDep
 from app.infrastructure.redis.lua_loader import LuaScriptName
 from app.infrastructure.redis.rate_limit import HITTERS
 from app.observability.events.http import RATE_LIMIT_BACKEND_ERROR, RATE_LIMIT_EXCEEDED

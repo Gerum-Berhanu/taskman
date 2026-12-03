@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.core.config import settings
-from app.dto.api.auth import RegisterVerify, UserCreateResponse
+from app.auth.schemas import RegisterVerify, UserCreateResponse
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.redis.errors import REDIS_DATA_ERRORS
 from app.observability.events.domain import USER_REGISTERED

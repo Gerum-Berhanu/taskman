@@ -5,28 +5,34 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 from starlette.status import HTTP_201_CREATED, HTTP_202_ACCEPTED, HTTP_204_NO_CONTENT
 
-from app.api.helpers.auth_cookies import (
+from app.auth.cookies import (
     DeviceIdCookie,
     RefreshTokenCookie,
     clear_refresh_cookie,
     set_device_cookie,
     set_refresh_cookie,
 )
-from app.dto.api import RegisterPendingResponse
-from app.exceptions import InvalidTokenError
+from app.auth import service as auth_service
+from app.auth.dependencies import CurrentUserDep
+from app.auth.exceptions import InvalidTokenError
 from app.dependencies import (
     AuthLoginLimit,
     AuthLogoutLimit,
     AuthRefreshLimit,
     AuthRegisterLimit,
     AuthRegisterVerifyLimit,
-    AuthServiceDep,
-    CurrentUserDep,
     DomainReadLimit,
     DomainWriteLimit,
     UowDep,
 )
-from app.dto.api.auth import AccessTokenResponse, ClientSessionRead, LoginCredentials, RegisterVerify, UserCreateResponse
+from app.auth.schemas import (
+    AccessTokenResponse,
+    ClientSessionRead,
+    LoginCredentials,
+    RegisterPendingResponse,
+    RegisterVerify,
+    UserCreateResponse,
+)
 from app.users import service as users_service
 from app.users.schemas import UserCreate, UserRead
 
@@ -65,12 +71,13 @@ async def complete_registration(
 )
 async def login_user(
     payload: LoginCredentials,
-    auth_service: AuthServiceDep,
+    uow: UowDep,
     request: Request,
     response: Response,
     device_id: DeviceIdCookie = None,
 ) -> AccessTokenResponse:
     access, refresh, device = await auth_service.login(
+        uow,
         payload.email,
         payload.password,
         device_id,
@@ -89,12 +96,12 @@ async def login_user(
 )
 async def refresh_token(
     response: Response,
-    auth_service: AuthServiceDep,
+    uow: UowDep,
     refresh_token: RefreshTokenCookie = None,
 ) -> AccessTokenResponse:
     if not refresh_token:
         raise InvalidTokenError
-    access, new_refresh = await auth_service.refresh(refresh_token)
+    access, new_refresh = await auth_service.refresh(uow, refresh_token)
     set_refresh_cookie(response, new_refresh)
     return AccessTokenResponse(access_token=access)
 
@@ -106,12 +113,12 @@ async def refresh_token(
 )
 async def logout_user(
     response: Response,
-    auth_service: AuthServiceDep,
+    uow: UowDep,
     refresh_token: RefreshTokenCookie = None,
 ) -> None:
     if not refresh_token:
         raise InvalidTokenError
-    await auth_service.logout(refresh_token)
+    await auth_service.logout(uow, refresh_token)
     clear_refresh_cookie(response)
 
 
@@ -122,10 +129,10 @@ async def logout_user(
 )
 async def list_sessions(
     current_user: CurrentUserDep,
-    auth_service: AuthServiceDep,
+    uow: UowDep,
     device_id: DeviceIdCookie = None,
 ) -> list[ClientSessionRead]:
-    return await auth_service.list_sessions(current_user.id, device_id)
+    return await auth_service.list_sessions(uow, current_user.id, device_id)
 
 
 @router.delete(
@@ -134,13 +141,13 @@ async def list_sessions(
     dependencies=[AuthLogoutLimit],
 )
 async def delete_all_sessions(
-    auth_service: AuthServiceDep,
+    uow: UowDep,
     refresh_token: RefreshTokenCookie = None,
 ) -> None:
     """End every session for the user (refresh cookie) except for the requesting session."""
     if not refresh_token:
         raise InvalidTokenError
-    await auth_service.logout_all_user_sessions(refresh_token)
+    await auth_service.logout_all_user_sessions(uow, refresh_token)
 
 
 @router.delete(
@@ -152,12 +159,12 @@ async def delete_session(
     session_id: UUID,
     response: Response,
     current_user: CurrentUserDep,
-    auth_service: AuthServiceDep,
+    uow: UowDep,
     device_id: DeviceIdCookie = None,
 ) -> None:
     """Revoke one session by id (Bearer). Clears refresh if it was this device."""
     was_current = await auth_service.delete_session(
-        current_user.id, session_id, current_device_id=device_id
+        uow, current_user.id, session_id, current_device_id=device_id
     )
     if was_current:
         clear_refresh_cookie(response)

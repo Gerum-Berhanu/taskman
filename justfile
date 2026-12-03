@@ -63,13 +63,13 @@ compose-prod-down:
 
 
 purge-expired-sessions:
-    uv run python -m app.jobs.purge.expired_sessions
+    uv run python -m app.auth.jobs
 
 purge-expired-sessions-staging $TASKMAN_ENV="staging":
-    uv run python -m app.jobs.purge.expired_sessions
+    uv run python -m app.auth.jobs
 
 purge-expired-sessions-prod $TASKMAN_ENV="production":
-    uv run python -m app.jobs.purge.expired_sessions
+    uv run python -m app.auth.jobs
 
 purge-expired-sessions-test $TASKMAN_ENV="test":
-    uv run python -m app.jobs.purge.expired_sessions
+    uv run python -m app.auth.jobs
