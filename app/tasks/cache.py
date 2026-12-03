@@ -1,6 +1,5 @@
 """Task summary cache: key shape and fail-open get/set/delete."""
 
-import logging
 from typing import Any
 from uuid import UUID
 
@@ -8,10 +7,10 @@ from app.core.config import settings
 from app.infrastructure.redis.client import redis_clients
 from app.infrastructure.redis.errors import REDIS_DATA_ERRORS
 from app.observability.events.domain import CACHE_BACKEND_ERROR
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 def summary_key(workspace_id: UUID) -> str:
@@ -24,9 +23,7 @@ async def get_cached_summary(workspace_id: UUID) -> dict[str, Any] | None:
     try:
         return await redis_clients.cache.get_json(key)
     except REDIS_DATA_ERRORS:
-        log_event(
-            logger,
-            logging.ERROR,
+        logger.error(
             CACHE_BACKEND_ERROR,
             exc_info=True,
             op="get",
@@ -45,9 +42,7 @@ async def set_cached_summary(workspace_id: UUID, payload: dict[str, Any]) -> Non
             ttl_seconds=settings.task_summary_cache_ttl_seconds,
         )
     except REDIS_DATA_ERRORS:
-        log_event(
-            logger,
-            logging.ERROR,
+        logger.error(
             CACHE_BACKEND_ERROR,
             exc_info=True,
             op="set",
@@ -64,9 +59,7 @@ async def invalidate_summary_cache(workspace_id: UUID) -> None:
     try:
         await redis_clients.cache.delete_keys(key)
     except REDIS_DATA_ERRORS:
-        log_event(
-            logger,
-            logging.ERROR,
+        logger.error(
             CACHE_BACKEND_ERROR,
             exc_info=True,
             op="delete",

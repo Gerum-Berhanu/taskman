@@ -3,7 +3,6 @@
 import asyncio
 import csv
 import io
-import logging
 from collections.abc import Callable, Coroutine, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -15,11 +14,11 @@ from app.infrastructure.database.unit_of_work import unit_of_work
 from app.infrastructure.email.mails import send_tasks_export_email
 from app.infrastructure.messaging.celery_app import celery_app
 from app.observability.events.ops import TASK_EXPORT_FAILED, TASK_EXPORT_SENT
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.tasks.models import Task
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 CSV_COLUMNS = (
     "id",
     "title",
@@ -72,9 +71,7 @@ async def run_tasks_export(
             csv_text=csv_text,
         )
     except Exception:
-        log_event(
-            logger,
-            logging.ERROR,
+        logger.error(
             TASK_EXPORT_FAILED,
             exc_info=True,
             workspace_id=workspace_id,
@@ -82,9 +79,7 @@ async def run_tasks_export(
             actor_id=actor_id or "-",
         )
         return
-    log_event(
-        logger,
-        logging.INFO,
+    logger.info(
         TASK_EXPORT_SENT,
         workspace_id=workspace_id,
         email=to_email,

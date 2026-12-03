@@ -7,12 +7,12 @@ from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from app.observability.events.http import HTTP_ACCESS
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
 
 _SKIP_OR_DEBUG = {"/health", "/favicon.ico"}
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 class AccessLogMiddleware(BaseHTTPMiddleware):
@@ -24,8 +24,7 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
         process_time = time.perf_counter() - start_time
 
         level = logging.DEBUG if request.url.path in _SKIP_OR_DEBUG else logging.INFO
-        log_event(
-            logger,
+        logger.log(
             level,
             HTTP_ACCESS,
             method=request.method,

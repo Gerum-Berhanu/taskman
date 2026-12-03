@@ -1,7 +1,6 @@
 """Expired client session purge job."""
 
 import asyncio
-import logging
 import sys
 from collections.abc import Callable, Coroutine
 from concurrent.futures import ThreadPoolExecutor
@@ -17,11 +16,11 @@ from app.observability.events.ops import (
     CLIENT_SESSIONS_PURGE_FAILED,
     CLIENT_SESSIONS_PURGED,
 )
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.observability.setup import setup_logging
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 def _run_async(factory: Callable[[], Coroutine[Any, Any, None]]) -> None:
@@ -44,14 +43,9 @@ async def run_purge_expired_sessions() -> None:
             )
             count = result.rowcount or 0
     except Exception:
-        log_event(
-            logger,
-            logging.ERROR,
-            CLIENT_SESSIONS_PURGE_FAILED,
-            exc_info=True,
-        )
+        logger.error(CLIENT_SESSIONS_PURGE_FAILED, exc_info=True)
         raise
-    log_event(logger, logging.INFO, CLIENT_SESSIONS_PURGED, deleted=count)
+    logger.info(CLIENT_SESSIONS_PURGED, deleted=count)
 
 
 @celery_app.task(name="taskman.purge_expired_client_sessions")

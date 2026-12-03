@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from datetime import timedelta
-import logging
 import math
 from typing import Any, Literal
 
@@ -19,13 +18,13 @@ from app.auth.dependencies import CurrentUserDep
 from app.infrastructure.redis.lua_loader import LuaScriptName
 from app.rate_limit.algorithm import HITTERS
 from app.observability.events.http import RATE_LIMIT_BACKEND_ERROR, RATE_LIMIT_EXCEEDED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
 # Redis outages, timeouts, and missing scripts when init failed at startup.
 _BACKEND_ERRORS = (RedisError, TimeoutError, KeyError)
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 IdentityMode = Literal["ip", "user"]
 
@@ -76,9 +75,7 @@ class _RequireLimit:
                 window=self.window,
             )
         except _BACKEND_ERRORS:
-            log_event(
-                logger,
-                logging.ERROR,
+            logger.error(
                 RATE_LIMIT_BACKEND_ERROR,
                 exc_info=True,
                 scope=self.scope,
@@ -87,9 +84,7 @@ class _RequireLimit:
             raise ServiceUnavailableError
 
         if not result.allowed:
-            log_event(
-                logger,
-                logging.WARNING,
+            logger.warning(
                 RATE_LIMIT_EXCEEDED,
                 scope=self.scope,
                 **log_kwargs,

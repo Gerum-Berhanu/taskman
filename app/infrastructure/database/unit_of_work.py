@@ -1,6 +1,5 @@
 """Unit of Work: one transaction boundary for all repositories."""
 
-import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
@@ -8,10 +7,10 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.infrastructure.database.session import async_session_factory
 from app.observability.events.ops import AFTER_COMMIT_FAILED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 @asynccontextmanager
@@ -53,12 +52,7 @@ class UnitOfWork:
             except Exception:
                 # Logging must never turn a successful database operation
                 # into a failed API request.
-                log_event(
-                    logger,
-                    logging.ERROR,
-                    AFTER_COMMIT_FAILED,
-                    exc_info=True,
-                )
+                logger.error(AFTER_COMMIT_FAILED, exc_info=True)
 
     async def rollback(self) -> None:
         """Roll back the session and discard pending after-commit callbacks."""

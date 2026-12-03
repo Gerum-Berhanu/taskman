@@ -14,10 +14,10 @@ from starlette.status import (
 
 from app.core.request_context import request_id_ctx
 from app.observability.events.http import APP_ERROR, UNHANDLED_ERROR, VALIDATION_ERROR
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 class AppError(Exception):
@@ -53,8 +53,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         level = logging.WARNING if exc.status_code < 500 else logging.ERROR
-        log_event(
-            logger,
+        logger.log(
             level,
             APP_ERROR,
             actor_id=getattr(request.state, "actor_id", "-"),
@@ -72,9 +71,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         rid_ctx = request_id_ctx.set(rid)
         detail = "Something went wrong"
         try:
-            log_event(
-                logger,
-                logging.ERROR,
+            logger.error(
                 UNHANDLED_ERROR,
                 exc_info=True,
                 actor_id=getattr(request.state, "actor_id", "-"),
@@ -96,9 +93,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             detail = f"{msg} at {loc[-1]}" if loc else msg
         else:
             detail = "Invalid request"
-        log_event(
-            logger,
-            logging.WARNING,
+        logger.warning(
             VALIDATION_ERROR,
             actor_id=getattr(request.state, "actor_id", "-"),
             detail=detail,

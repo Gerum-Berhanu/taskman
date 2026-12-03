@@ -2,19 +2,17 @@
 
 Stable event tags for app logs. Tags are plain `str` constants in one module per scope under `app/observability/events/` (`http.py`, `infra.py`, `ops.py`, `domain.py`). This doc describes fields and when they fire. Envelope (`timestamp`, `level`, `category`, `logger`, `request_id`) comes from `app/observability/`.
 
-Emit catalog events only via `log_event` in `app/observability/log_event.py`. Import levels and tags selectively at call sites (no StrEnum hierarchy, no `BaseService.log_after_commit`):
+Emit catalog events only via `EventLogger` in `app/observability/log_event.py` (wraps `log_event`). Bind once per module; method name is the level (use `log(level, ...)` when the level is dynamic):
 
 ```python
-from logging import INFO, getLogger
-
 from app.observability.events.domain import TASKS_CREATED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
-log_event(
-    getLogger(__name__),
-    INFO,
+logger = EventLogger(__name__)
+
+logger.info(
     TASKS_CREATED,
-    after_commit=self._uow,
+    after_commit=uow,
     workspace_id=workspace_id,
     count=len(created),
 )
@@ -36,7 +34,7 @@ JSON on stdout is the intended handoff for an external collector later. Taskman 
 
 ## Format
 
-App events share one call shape: `log_event(logger, level, event, *, after_commit=None, exc_info=False, **fields)`. Prefer bare levels from `logging` (`INFO`, `WARNING`, `ERROR`). Field keys come from the catalog below: no prose, no `category=` in the payload. On failure inside an `except`, pass `exc_info=True`.
+App events share one call shape: `logger.info(event, *, after_commit=None, exc_info=False, **fields)` (also `debug` / `warning` / `error`, or `log(level, ...)`). Field keys come from the catalog below: no prose, no `category=` in the payload. On failure inside an `except`, pass `exc_info=True`.
 
 **Text** (`LOG_AS_JSON=false`): envelope then `event key=value ...`. Values for `detail` / `subject` are `repr`'d (may contain spaces). Tag-only events are just the event string.
 

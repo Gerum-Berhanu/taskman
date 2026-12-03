@@ -1,6 +1,5 @@
 """Workspace-scoped task use cases and queries."""
 
-from logging import ERROR, INFO, getLogger
 from typing import cast
 from uuid import UUID
 
@@ -18,7 +17,7 @@ from app.observability.events.domain import (
     TASKS_DELETED,
     TASK_UPDATED,
 )
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.tasks.cache import (
     get_cached_summary,
     invalidate_summary_cache,
@@ -31,7 +30,7 @@ from app.tasks.schemas import TaskCreate, TaskRead, TaskSummaryRead, TaskUpdate
 from app.workspace_members import service as members_service
 
 
-logger = getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 def _to_read(task: Task) -> TaskRead:
@@ -65,9 +64,7 @@ async def create(
         insert(Task).values(rows).returning(Task)
     )
     tasks = cast(list[Task], list(result.scalars().all()))
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         TASKS_CREATED,
         after_commit=uow,
         count=len(tasks),
@@ -127,9 +124,7 @@ async def update(
         task.updated_at = utcnow()
         await uow.session.flush()
         await uow.session.refresh(task)
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         TASK_UPDATED,
         after_commit=uow,
         workspace_id=workspace_id,
@@ -153,9 +148,7 @@ async def delete(
             )
         )
         deleted = result.rowcount or 0
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         TASKS_DELETED,
         after_commit=uow,
         count=deleted,
@@ -172,9 +165,7 @@ async def summary(uow: UnitOfWork, workspace_id: UUID) -> TaskSummaryRead:
         try:
             return TaskSummaryRead.model_validate(cached)
         except ValidationError:
-            log_event(
-                logger,
-                ERROR,
+            logger.error(
                 CACHE_BACKEND_ERROR,
                 exc_info=True,
                 op="get",

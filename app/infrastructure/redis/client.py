@@ -1,7 +1,6 @@
 """Async Redis client wrapper (rate limiting, task-summary cache, ...)."""
 
 from dataclasses import dataclass, fields
-import logging
 from typing import get_args
 
 from redis.asyncio import Redis
@@ -13,10 +12,10 @@ from app.core.config import settings
 from app.infrastructure.redis.lua_loader import LUA_SCRIPTS, LuaScriptName
 from app.infrastructure.redis.ops import RedisOps
 from app.observability.events.infra import REDIS_UNAVAILABLE_AT_STARTUP
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 # Ping / connect failures at startup (redis-py plus socket-level errors).
 _INIT_ERRORS = (RedisError, TimeoutError, OSError)
@@ -51,9 +50,7 @@ class RedisClient(RedisOps):
         try:
             return await self.init()
         except _INIT_ERRORS:
-            log_event(
-                logger,
-                logging.ERROR,
+            logger.error(
                 REDIS_UNAVAILABLE_AT_STARTUP,
                 exc_info=True,
                 role=self.role,

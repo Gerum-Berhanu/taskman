@@ -1,6 +1,5 @@
 """Email compose helpers (feature flag + transport logging live here)."""
 
-import logging
 import smtplib
 
 from jinja2 import Environment, PackageLoader, select_autoescape
@@ -9,10 +8,10 @@ from resend.exceptions import ResendError
 from app.core.config import settings
 from app.infrastructure.email.providers.registry import ProviderRegistry
 from app.observability.events.infra import EMAIL_SEND_FAILED, EMAIL_SENT, EMAIL_SKIPPED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 
 
-logger = logging.getLogger(__name__)
+logger = EventLogger(__name__)
 
 # Transport failures only; programming errors in callers still propagate.
 _SEND_ERRORS = (smtplib.SMTPException, OSError, TimeoutError, ResendError)
@@ -38,9 +37,7 @@ def send_mail(
     Transport is selected from EMAIL_PROVIDER via the provider registry.
     """
     if not settings.email_enabled:
-        log_event(
-            logger,
-            logging.INFO,
+        logger.info(
             EMAIL_SKIPPED,
             email=to,
             reason="email_disabled",
@@ -59,9 +56,7 @@ def send_mail(
             attachment_mime=attachment_mime,
         )
     except _SEND_ERRORS:
-        log_event(
-            logger,
-            logging.ERROR,
+        logger.error(
             EMAIL_SEND_FAILED,
             exc_info=True,
             email=to,
@@ -70,9 +65,7 @@ def send_mail(
         )
         return
 
-    log_event(
-        logger,
-        logging.INFO,
+    logger.info(
         EMAIL_SENT,
         email=to,
         provider=settings.email_provider,

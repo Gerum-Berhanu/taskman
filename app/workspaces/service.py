@@ -1,13 +1,12 @@
 """Workspace use cases and queries."""
 
-from logging import INFO, getLogger
 from uuid import UUID
 
 from sqlmodel import col, select
 
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.observability.events.domain import WORKSPACE_CREATED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.workspace_members import service as members_service
 from app.workspace_members.schemas import (
     WorkspaceMemberCreate,
@@ -18,7 +17,7 @@ from app.workspaces.models import Workspace
 from app.workspaces.schemas import WorkspaceCreate, WorkspaceRead
 
 
-logger = getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 def _to_read(workspace: Workspace) -> WorkspaceRead:
@@ -37,9 +36,7 @@ async def create(
         workspace.id,
         WorkspaceMemberCreate(user_id=user_id, role=WorkspaceMemberRole.OWNER),
     )
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         WORKSPACE_CREATED,
         after_commit=uow,
         workspace_id=workspace.id,

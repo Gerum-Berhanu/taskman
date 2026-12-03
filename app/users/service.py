@@ -1,6 +1,5 @@
 """User queries and registration use cases."""
 
-from logging import INFO, getLogger
 from uuid import UUID
 
 from celery.exceptions import OperationalError
@@ -12,7 +11,7 @@ from app.auth.schemas import RegisterVerify, UserCreateResponse
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.redis.errors import REDIS_DATA_ERRORS
 from app.observability.events.domain import USER_REGISTERED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.users.exceptions import (
     EmailAlreadyRegisteredError,
     InvalidEmailDomainError,
@@ -35,7 +34,7 @@ from app.users.utils import (
 from app.exceptions import ServiceUnavailableError
 
 
-logger = getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 async def get(uow: UnitOfWork, user_id: UUID) -> User | None:
@@ -125,9 +124,7 @@ async def complete_registration(
     except REDIS_DATA_ERRORS:
         raise ServiceUnavailableError from None
 
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         USER_REGISTERED,
         after_commit=uow,
         user_id=user.id,

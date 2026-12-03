@@ -60,3 +60,92 @@ def log_event(
         )
         return
     _emit_event(logger, level, event, fields, exc_info=exc_info)
+
+
+class EventLogger:
+    """Bound logger that emits catalog events without repeating logger/level args."""
+
+    def __init__(self, name: str) -> None:
+        self._logger = logging.getLogger(name)
+
+    def log(
+        self,
+        level: int,
+        event: str,
+        *,
+        after_commit: SupportsAfterCommit | None = None,
+        exc_info: bool = False,
+        **fields: object,
+    ) -> None:
+        log_event(
+            self._logger,
+            level,
+            event,
+            after_commit=after_commit,
+            exc_info=exc_info,
+            **fields,
+        )
+
+    def debug(
+        self,
+        event: str,
+        *,
+        after_commit: SupportsAfterCommit | None = None,
+        exc_info: bool = False,
+        **fields: object,
+    ) -> None:
+        self.log(
+            logging.DEBUG,
+            event,
+            after_commit=after_commit,
+            exc_info=exc_info,
+            **fields,
+        )
+
+    def info(
+        self,
+        event: str,
+        *,
+        after_commit: SupportsAfterCommit | None = None,
+        exc_info: bool = False,
+        **fields: object,
+    ) -> None:
+        self.log(
+            logging.INFO,
+            event,
+            after_commit=after_commit,
+            exc_info=exc_info,
+            **fields,
+        )
+
+    def warning(
+        self,
+        event: str,
+        *,
+        after_commit: SupportsAfterCommit | None = None,
+        exc_info: bool = False,
+        **fields: object,
+    ) -> None:
+        self.log(
+            logging.WARNING,
+            event,
+            after_commit=after_commit,
+            exc_info=exc_info,
+            **fields,
+        )
+
+    def error(
+        self,
+        event: str,
+        *,
+        after_commit: SupportsAfterCommit | None = None,
+        exc_info: bool = False,
+        **fields: object,
+    ) -> None:
+        self.log(
+            logging.ERROR,
+            event,
+            after_commit=after_commit,
+            exc_info=exc_info,
+            **fields,
+        )

@@ -1,7 +1,6 @@
 """Authentication, token issuance, and session lifecycle."""
 
 from datetime import timedelta
-from logging import INFO, getLogger
 from typing import Any
 from uuid import UUID
 
@@ -26,13 +25,13 @@ from app.observability.events.domain import (
     USER_LOGOUT,
     USER_LOGOUT_ALL,
 )
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.users import service as users_service
 from app.users.schemas import UserRead
 from app.users.utils import get_password_hash, verify_password
 
 
-logger = getLogger(__name__)
+logger = EventLogger(__name__)
 _DUMMY_HASH = get_password_hash("__timing_guard__")
 
 
@@ -103,9 +102,7 @@ async def login(
     await uow.session.flush()
     await uow.session.refresh(client_session)
 
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         USER_LOGIN_SUCCEEDED,
         after_commit=uow,
         user_id=user.id,
@@ -152,9 +149,7 @@ async def delete_session(
     )
     if not result.rowcount:
         raise SessionNotFoundError
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         USER_LOGOUT,
         after_commit=uow,
         user_id=user_id,
@@ -227,9 +222,7 @@ async def logout(uow: UnitOfWork, token: str) -> None:
     await uow.session.exec(
         delete(ClientSession).where(col(ClientSession.id) == session.id)
     )
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         USER_LOGOUT,
         after_commit=uow,
         user_id=session.user_id,
@@ -249,9 +242,7 @@ async def logout_all_user_sessions(uow: UnitOfWork, token: str) -> None:
             col(ClientSession.id) != session.id,
         )
     )
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         USER_LOGOUT_ALL,
         after_commit=uow,
         user_id=session.user_id,

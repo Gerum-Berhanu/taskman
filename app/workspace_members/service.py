@@ -1,7 +1,6 @@
 """Workspace membership use cases and queries."""
 
 from collections.abc import Collection
-from logging import INFO, getLogger
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -10,7 +9,7 @@ from sqlmodel import col, select
 from app.core.request_context import current_user_id_ctx
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.observability.events.domain import WORKSPACE_MEMBER_ADDED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.users import service as users_service
 from app.users.exceptions import UserNotFoundError
 from app.workspace_members.exceptions import MembershipAlreadyExistsError
@@ -24,7 +23,7 @@ from app.workspaces.exceptions import WorkspaceForbiddenError
 from app.workspaces.models import Workspace
 
 
-logger = getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 def _to_read(member: WorkspaceMember) -> WorkspaceMemberRead:
@@ -53,9 +52,7 @@ async def create(
         await uow.session.refresh(member)
     except IntegrityError:
         raise MembershipAlreadyExistsError from None
-    log_event(
-        logger,
-        INFO,
+    logger.info(
         WORKSPACE_MEMBER_ADDED,
         after_commit=uow,
         workspace_id=workspace_id,

@@ -1,27 +1,25 @@
-"""log_event after_commit: emit only after a successful UoW commit."""
+"""EventLogger after_commit: emit only after a successful UoW commit."""
 
 import asyncio
-from logging import INFO, getLogger
+from logging import INFO
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.observability.events.domain import TASKS_CREATED, TASK_UPDATED
-from app.observability.log_event import log_event
+from app.observability.log_event import EventLogger
 from app.infrastructure.database.unit_of_work import UnitOfWork
 
 
-logger = getLogger(__name__)
+logger = EventLogger(__name__)
 
 
 async def _queue_deferred_then_commit() -> None:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
         async with UnitOfWork(session) as uow:
-            log_event(
-                logger,
-                INFO,
+            logger.info(
                 TASKS_CREATED,
                 after_commit=uow,
                 task_id="t-commit",
@@ -32,9 +30,7 @@ async def _queue_deferred_then_rollback() -> None:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
         async with UnitOfWork(session) as uow:
-            log_event(
-                logger,
-                INFO,
+            logger.info(
                 TASKS_CREATED,
                 after_commit=uow,
                 task_id="t-rollback",
@@ -46,10 +42,8 @@ async def _immediate_and_deferred_then_rollback() -> None:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
         async with UnitOfWork(session) as uow:
-            log_event(logger, INFO, TASK_UPDATED, task_id="t-immediate")
-            log_event(
-                logger,
-                INFO,
+            logger.info(TASK_UPDATED, task_id="t-immediate")
+            logger.info(
                 TASKS_CREATED,
                 after_commit=uow,
                 task_id="t-deferred",
@@ -61,7 +55,7 @@ def test_log_event_after_commit_emits_on_successful_commit(
     client: TestClient,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """When log_event() queues TASKS_CREATED after a successful unit-of-work commit.
+    """When EventLogger queues TASKS_CREATED after a successful unit-of-work commit.
     Then exactly one event with the committed task ID is logged."""
     with caplog.at_level(INFO, logger=__name__):
         asyncio.run(_queue_deferred_then_commit())
@@ -75,7 +69,7 @@ def test_log_event_after_commit_skips_on_rollback(
     client: TestClient,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """When log_event() queues TASKS_CREATED before a unit-of-work rollback.
+    """When EventLogger queues TASKS_CREATED before a unit-of-work rollback.
     Then no deferred TASKS_CREATED event is logged."""
     with caplog.at_level(INFO, logger=__name__):
         with pytest.raises(RuntimeError, match="force rollback"):
