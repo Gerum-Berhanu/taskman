@@ -28,6 +28,7 @@ from app.observability.events.domain import (
 from app.observability.log_event import log_event
 from app.services.base import BaseService
 from app.workers.tasks import export_workspace_tasks
+from app.workspace_members import service as members_service
 
 
 logger = getLogger(__name__)
@@ -44,7 +45,9 @@ class TaskService(BaseService):
     ) -> None:
         if not user_ids:
             return
-        found = await self._uow.workspace_members.list_in_workspace(workspace_id, user_ids)
+        found = await members_service.list_in_workspace(
+            self._uow, workspace_id, user_ids
+        )
         if {m.user_id for m in found} != user_ids:
             raise AssigneeNotInWorkspaceError
 

@@ -14,7 +14,7 @@ from app.dependencies import (
     get_current_user,
 )
 from app.dto.api.task import TaskCreateBatch, TaskDeleteBatch, TaskRead, TaskSummaryRead, TaskUpdate
-from app.dto.api.workspace_member import WorkspaceMemberRole
+from app.workspace_members.schemas import WorkspaceMemberRole
 
 router = APIRouter(
     prefix="/workspaces/{workspace_id}/tasks",

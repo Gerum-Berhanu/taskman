@@ -9,12 +9,17 @@ from app.dependencies import (
     DomainReadLimit,
     DomainWriteLimit,
     RequireRole,
-    WorkspaceMemberServiceDep,
-    WorkspaceServiceDep,
+    UowDep,
     get_current_user,
 )
-from app.dto.api import WorkspaceMemberCreate, WorkspaceMemberRead, WorkspaceMemberRole
-from app.dto.api.workspace import WorkspaceCreate, WorkspaceRead
+from app.workspace_members import service as members_service
+from app.workspace_members.schemas import (
+    WorkspaceMemberCreate,
+    WorkspaceMemberRead,
+    WorkspaceMemberRole,
+)
+from app.workspaces import service as workspaces_service
+from app.workspaces.schemas import WorkspaceCreate, WorkspaceRead
 
 router = APIRouter(
     prefix="/workspaces",
@@ -32,17 +37,17 @@ router = APIRouter(
 async def create_workspace(
     payload: WorkspaceCreate,
     current_user: CurrentUserDep,
-    workspace_service: WorkspaceServiceDep,
+    uow: UowDep,
 ) -> WorkspaceRead:
-    return await workspace_service.create(payload, current_user.id)
+    return await workspaces_service.create(uow, payload, current_user.id)
 
 
 @router.get("", response_model=list[WorkspaceRead], dependencies=[DomainReadLimit])
 async def list_workspaces(
     current_user: CurrentUserDep,
-    workspace_service: WorkspaceServiceDep,
+    uow: UowDep,
 ) -> list[WorkspaceRead]:
-    return await workspace_service.list_by_user(current_user.id)
+    return await workspaces_service.list_by_user(uow, current_user.id)
 
 
 @router.post(
@@ -57,6 +62,6 @@ async def list_workspaces(
 async def add_workspace_member(
     workspace_id: UUID4,
     payload: WorkspaceMemberCreate,
-    member_service: WorkspaceMemberServiceDep,
+    uow: UowDep,
 ) -> WorkspaceMemberRead:
-    return await member_service.create(workspace_id, payload)
+    return await members_service.create(uow, workspace_id, payload)

@@ -7,7 +7,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.status import (
     HTTP_400_BAD_REQUEST,
-    HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
     HTTP_429_TOO_MANY_REQUESTS,
     HTTP_503_SERVICE_UNAVAILABLE,
@@ -34,19 +33,9 @@ class AssigneeNotInWorkspaceError(AppError):
     detail = "Assignee is not a member of the workspace"
 
 
-class MembershipAlreadyExistsError(AppError):
-    status_code = 409
-    detail = "Member is already in the workspace"
-
-
 class TaskNotFoundError(AppError):
     status_code = HTTP_404_NOT_FOUND
     detail = "Task not found"
-
-
-class WorkspaceForbiddenError(AppError):
-    status_code = HTTP_403_FORBIDDEN
-    detail = "Insufficient workspace permissions"
 
 
 class ServiceUnavailableError(AppError):

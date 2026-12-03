@@ -15,11 +15,9 @@ from app.dependencies.rate_limit import (
     RequireUserLimit,
     SCOPES,
 )
-from app.dependencies.rbac import RequireRole, role_at_least
+from app.workspace_members.dependencies import RequireRole, role_at_least
 from app.dependencies.service import (
     TaskServiceDep,
-    WorkspaceMemberServiceDep,
-    WorkspaceServiceDep,
 )
 
 __all__ = [
@@ -39,8 +37,6 @@ __all__ = [
     "SessionDep",
     "TaskServiceDep",
     "UowDep",
-    "WorkspaceMemberServiceDep",
-    "WorkspaceServiceDep",
     "get_current_user",
     "get_session",
     "get_uow",

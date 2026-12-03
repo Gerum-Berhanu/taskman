@@ -5,10 +5,11 @@ from typing import Annotated
 from fastapi import Path
 from pydantic import UUID4
 
-from app.exceptions import WorkspaceForbiddenError
 from app.auth.dependencies import CurrentUserDep
-from app.dependencies.service import WorkspaceMemberServiceDep
-from app.dto.api.workspace_member import WorkspaceMemberRole
+from app.infrastructure.database.dependencies import UowDep
+from app.workspace_members import service as members_service
+from app.workspace_members.schemas import WorkspaceMemberRole
+from app.workspaces.exceptions import WorkspaceForbiddenError
 
 
 _ROLE_RANK: dict[WorkspaceMemberRole, int] = {
@@ -33,8 +34,8 @@ class RequireRole:
         self,
         workspace_id: Annotated[UUID4, Path()],
         current_user: CurrentUserDep,
-        member_service: WorkspaceMemberServiceDep,
+        uow: UowDep,
     ) -> None:
-        role = await member_service.get_role(workspace_id, current_user.id)
+        role = await members_service.get_role(uow, workspace_id, current_user.id)
         if not role_at_least(role, self.minimum):
             raise WorkspaceForbiddenError

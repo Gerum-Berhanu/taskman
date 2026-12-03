@@ -14,8 +14,8 @@ from app.dto.api.task import (
     TaskUpdate,
 )
 from app.users.schemas import UserCreate, UserRead
-from app.dto.api.workspace import WorkspaceCreate, WorkspaceRead
-from app.dto.api.workspace_member import (
+from app.workspaces.schemas import WorkspaceCreate, WorkspaceRead
+from app.workspace_members.schemas import (
     WorkspaceMemberCreate,
     WorkspaceMemberRead,
     WorkspaceMemberRole,

@@ -6,8 +6,9 @@ from fastapi import FastAPI
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel.sql.expression import select
 
-from app.api import tasks, workspaces
+from app.api import tasks
 from app.auth import router as auth
+from app.workspaces import router as workspaces
 from app.core.config import settings
 from app.dependencies import SessionDep
 from app.exceptions import ServiceUnavailableError, register_exception_handlers
