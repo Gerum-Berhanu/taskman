@@ -123,6 +123,8 @@ def assert_unauthorized(response) -> None:
 
 
 def test_login_sets_httponly_refresh_and_device_cookies(client: TestClient) -> None:
+    """When POST /auth/login uses valid registered-user credentials.
+    Then 200 returns an access token and sets HttpOnly refresh and device cookies."""
     register(client)
     tokens = login_tokens(client)
     assert tokens["refresh_token"]
@@ -131,6 +133,8 @@ def test_login_sets_httponly_refresh_and_device_cookies(client: TestClient) -> N
 
 
 def test_refresh_without_cookie_is_unauthorized(client: TestClient) -> None:
+    """When POST /auth/refresh has no cookies.
+    Then 401 Could not validate credentials is returned."""
     register(client)
     login_tokens(client)
     client.cookies.clear()
@@ -138,6 +142,8 @@ def test_refresh_without_cookie_is_unauthorized(client: TestClient) -> None:
 
 
 def test_refresh_rotates_tokens(client: TestClient) -> None:
+    """When POST /auth/refresh uses an active refresh cookie.
+    Then 200 rotates access and refresh tokens, and the old refresh returns 401."""
     register(client)
     tokens = login_tokens(client)
     old_refresh = tokens["refresh_token"]
@@ -161,6 +167,8 @@ def test_refresh_rotates_tokens(client: TestClient) -> None:
 
 
 def test_refresh_reuse_deletes_session(client: TestClient) -> None:
+    """When POST /auth/refresh reuses the old cookie after rotation.
+    Then 401 revokes the session and its successor refresh token."""
     register(client)
     tokens = login_tokens(client)
     old_refresh = tokens["refresh_token"]
@@ -177,6 +185,8 @@ def test_refresh_reuse_deletes_session(client: TestClient) -> None:
 
 
 def test_logout_deletes_session(client: TestClient) -> None:
+    """When POST /auth/logout uses an active refresh cookie.
+    Then 204 deletes the session and the refresh token subsequently returns 401."""
     register(client)
     tokens = login_tokens(client)
 
@@ -188,6 +198,8 @@ def test_logout_deletes_session(client: TestClient) -> None:
 
 
 def test_logout_reuse_deletes_session(client: TestClient) -> None:
+    """When POST /auth/logout reuses a retired refresh cookie.
+    Then 401 revokes the session and its successor refresh token."""
     register(client)
     tokens = login_tokens(client)
     old_refresh = tokens["refresh_token"]
@@ -204,6 +216,8 @@ def test_logout_reuse_deletes_session(client: TestClient) -> None:
 
 
 def test_logout_all_keeps_current_session(client: TestClient) -> None:
+    """When DELETE /auth/sessions uses one of two active refresh cookies.
+    Then 204 keeps the current session and revokes the other session."""
     register(client)
     session_a = login_tokens(client)
     clear_device_cookie(client)
@@ -233,6 +247,8 @@ def test_logout_all_keeps_current_session(client: TestClient) -> None:
 
 
 def test_logout_all_reuse_deletes_session(client: TestClient) -> None:
+    """When DELETE /auth/sessions reuses a retired refresh cookie.
+    Then 401 kills only that session while another live session still refreshes."""
     register(client)
     tokens = login_tokens(client)
     old_refresh = tokens["refresh_token"]
@@ -254,12 +270,16 @@ def test_logout_all_reuse_deletes_session(client: TestClient) -> None:
 
 
 def test_refresh_rejects_malformed_token(client: TestClient) -> None:
+    """When POST /auth/refresh receives malformed refresh cookie values.
+    Then each request returns 401 Could not validate credentials."""
     register(client)
     assert_unauthorized(refresh(client, "not-a-valid-refresh-token"))
     assert_unauthorized(refresh(client, "not-a-uuid.still-invalid"))
 
 
 def test_refresh_rejects_expired_session(client: TestClient) -> None:
+    """When POST /auth/refresh uses a token for an expired session.
+    Then 401 Could not validate credentials is returned."""
     register(client)
     tokens = login_tokens(client)
     expire_session_for_refresh(tokens["refresh_token"])
@@ -269,6 +289,8 @@ def test_refresh_rejects_expired_session(client: TestClient) -> None:
 def test_inactive_user_cannot_login_refresh_or_use_access(
     client: TestClient,
 ) -> None:
+    """When an inactive user logs in, refreshes, or calls GET /auth/me.
+    Then all three actions return 401 without revealing account status."""
     user = register(client)
     tokens = login_tokens(client)
 
@@ -292,6 +314,8 @@ def test_inactive_user_cannot_login_refresh_or_use_access(
 
 
 def test_refresh_inactive_user_deletes_session(client: TestClient) -> None:
+    """When an inactive user calls POST /auth/refresh, then is reactivated.
+    Then 401 deletes the session and the old refresh remains invalid after reactivation."""
     user = register(client)
     user_id = UUID(user["id"])
     tokens = login_tokens(client)
@@ -306,6 +330,8 @@ def test_refresh_inactive_user_deletes_session(client: TestClient) -> None:
 
 
 def test_access_rejects_invalid_jwt_sub(client: TestClient) -> None:
+    """When GET /auth/me uses a JWT with a non-UUID subject or a corrupted signature.
+    Then 401 Could not validate credentials is returned."""
     register(client)
     tokens = login_tokens(client)
 
@@ -322,6 +348,8 @@ def test_access_rejects_invalid_jwt_sub(client: TestClient) -> None:
 
 
 def test_relogin_same_device_replaces_session(client: TestClient) -> None:
+    """When the same device logs in twice.
+    Then the device ID is reused, the first refresh is revoked, and the second refresh works."""
     register(client)
     first = login_tokens(client)
     second = login_tokens(client)
@@ -333,6 +361,8 @@ def test_relogin_same_device_replaces_session(client: TestClient) -> None:
 
 
 def test_cleared_device_cookie_allows_parallel_sessions(client: TestClient) -> None:
+    """When the device cookie is cleared before a second login.
+    Then distinct device sessions are created and both refresh tokens work."""
     register(client)
     first = login_tokens(client)
     clear_device_cookie(client)
@@ -344,6 +374,8 @@ def test_cleared_device_cookie_allows_parallel_sessions(client: TestClient) -> N
 
 
 def test_refresh_ignores_missing_or_wrong_device_cookie(client: TestClient) -> None:
+    """When POST /auth/refresh has a missing or mismatched device cookie.
+    Then 200 rotates the refresh token based on the refresh cookie alone."""
     register(client)
     tokens = login_tokens(client)
 
@@ -357,6 +389,8 @@ def test_refresh_ignores_missing_or_wrong_device_cookie(client: TestClient) -> N
 
 
 def test_logout_clears_refresh_but_keeps_device_cookie(client: TestClient) -> None:
+    """When POST /auth/logout is followed by another login on the same device.
+    Then 204 revokes the refresh token while preserving the device identity."""
     register(client)
     tokens = login_tokens(client)
     device_before = tokens["device_id"]
@@ -372,6 +406,8 @@ def test_logout_clears_refresh_but_keeps_device_cookie(client: TestClient) -> No
 
 
 def test_list_sessions_requires_auth(client: TestClient) -> None:
+    """When GET /auth/sessions has no bearer token.
+    Then 401 Not authenticated is returned."""
     response = client.get("/auth/sessions")
     assert response.status_code == 401
     # HTTPBearer missing-credentials detail (not InvalidTokenError).
@@ -379,6 +415,8 @@ def test_list_sessions_requires_auth(client: TestClient) -> None:
 
 
 def test_list_sessions_marks_current_and_stores_metadata(client: TestClient) -> None:
+    """When GET /auth/sessions is called from one of two device sessions.
+    Then 200 marks the caller current and returns user-agent and IP metadata."""
     register(client)
     client.headers["User-Agent"] = "taskman-test-agent/1.0"
     first = login_tokens(client)
@@ -399,6 +437,8 @@ def test_list_sessions_marks_current_and_stores_metadata(client: TestClient) -> 
 
 
 def test_delete_session_revokes_other_device(client: TestClient) -> None:
+    """When DELETE /auth/sessions/{session_id} targets another device session.
+    Then 204 revokes that device while the current session still refreshes."""
     register(client)
     first = login_tokens(client)
     clear_device_cookie(client)
@@ -416,6 +456,8 @@ def test_delete_session_revokes_other_device(client: TestClient) -> None:
 
 
 def test_delete_session_current_clears_refresh_cookie(client: TestClient) -> None:
+    """When DELETE /auth/sessions/{session_id} targets the current session.
+    Then 204 revokes its refresh token and clears the refresh session."""
     register(client)
     tokens = login_tokens(client)
     listed = list_sessions(client, tokens["access_token"])
@@ -427,6 +469,8 @@ def test_delete_session_current_clears_refresh_cookie(client: TestClient) -> Non
 
 
 def test_delete_session_other_users_is_not_found(client: TestClient) -> None:
+    """When DELETE /auth/sessions/{session_id} targets another user's session.
+    Then 404 Session not found is returned."""
     register(client, email="alice@example.com")
     alice = login_tokens(client, email="alice@example.com")
     alice_sessions = list_sessions(client, alice["access_token"]).json()
@@ -444,6 +488,8 @@ def test_delete_session_other_users_is_not_found(client: TestClient) -> None:
 def test_login_evicts_least_recently_refreshed_session(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When a third device logs in with a two-session limit.
+    Then the least recently refreshed session is evicted and the two newer sessions remain live."""
     monkeypatch.setattr(settings, "max_client_sessions_per_user", 2)
     register(client)
     idle = login_tokens(client)

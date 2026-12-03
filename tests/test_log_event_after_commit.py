@@ -61,6 +61,8 @@ def test_log_event_after_commit_emits_on_successful_commit(
     client: TestClient,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """When log_event() queues TASKS_CREATED after a successful unit-of-work commit.
+    Then exactly one event with the committed task ID is logged."""
     with caplog.at_level(INFO, logger=__name__):
         asyncio.run(_queue_deferred_then_commit())
 
@@ -73,6 +75,8 @@ def test_log_event_after_commit_skips_on_rollback(
     client: TestClient,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """When log_event() queues TASKS_CREATED before a unit-of-work rollback.
+    Then no deferred TASKS_CREATED event is logged."""
     with caplog.at_level(INFO, logger=__name__):
         with pytest.raises(RuntimeError, match="force rollback"):
             asyncio.run(_queue_deferred_then_rollback())
@@ -84,6 +88,8 @@ def test_immediate_log_event_still_emits_when_uow_rolls_back(
     client: TestClient,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """When immediate and deferred events are recorded before a unit-of-work rollback.
+    Then the immediate TASK_UPDATED event is logged and deferred TASKS_CREATED is skipped."""
     with caplog.at_level(INFO, logger=__name__):
         with pytest.raises(RuntimeError, match="force rollback"):
             asyncio.run(_immediate_and_deferred_then_rollback())

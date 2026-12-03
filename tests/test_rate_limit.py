@@ -53,6 +53,8 @@ def _assert_rate_limited(response) -> None:
 def test_health_is_not_rate_limited(
     client: TestClient, enable_rate_limits: None
 ) -> None:
+    """When GET /health is called repeatedly while rate limits are enabled.
+    Then every request returns 200."""
     for _ in range(5):
         response = client.get("/health")
         assert response.status_code == 200
@@ -62,6 +64,8 @@ def test_auth_login_returns_429_with_retry_after(
     client: TestClient, enable_rate_limits: None
 ) -> None:
     # token_bucket auth.login: burst of `limit`, then deny.
+    """When POST /auth/login exhausts the auth.login token bucket.
+    Then the next request returns 429 Too many requests with Retry-After."""
     from app.rate_limit.dependencies import SCOPES
 
     login_limit = SCOPES["auth.login"].limit
@@ -83,6 +87,8 @@ def test_auth_register_and_refresh_do_not_share_login_counter(
     client: TestClient, enable_rate_limits: None
 ) -> None:
     # Burn auth.login; auth.register is a different Redis key.
+    """When auth.login is exhausted, then registration and refresh use their own counters.
+    Then POST /auth/register returns 202 and POST /auth/refresh returns 200."""
     from app.rate_limit.dependencies import SCOPES
 
     login_limit = SCOPES["auth.login"].limit
@@ -136,6 +142,8 @@ def test_auth_logout_shared_by_logout_and_logout_all(
     enable_rate_limits: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When POST /auth/logout and DELETE /auth/sessions consume the shared auth.logout budget.
+    Then the next logout returns 429 with Retry-After."""
     monkeypatch.setattr(_dep_instance(AuthLogoutLimit), "limit", 2)
 
     register(client, email="alice@example.com")
@@ -155,6 +163,8 @@ def test_domain_write_routes_share_budget(
     enable_rate_limits: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When workspace and task creation consume the shared domain.write budget.
+    Then the next task create returns 429 with Retry-After."""
     monkeypatch.setattr(_dep_instance(DomainWriteLimit), "limit", 2)
 
     register(client)
@@ -178,6 +188,8 @@ def test_domain_read_separate_from_domain_write(
     enable_rate_limits: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When domain.write is exhausted and GET /workspaces uses domain.read.
+    Then the write returns 429 while the read returns 200."""
     monkeypatch.setattr(_dep_instance(DomainWriteLimit), "limit", 1)
 
     register(client)
@@ -199,6 +211,8 @@ def test_domain_export_separate_from_domain_write(
     enable_rate_limits: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When domain.write is exhausted and task export uses domain.export.
+    Then the first export returns 202 and the second returns 429 with Retry-After."""
     monkeypatch.setattr(_dep_instance(DomainWriteLimit), "limit", 1)
     monkeypatch.setattr(_dep_instance(DomainExportLimit), "limit", 1)
 
@@ -237,6 +251,8 @@ def test_kill_switch_disables_limits(
     enable_rate_limits: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When POST /auth/login is repeated with rate limiting disabled.
+    Then requests reach authentication and return 401 instead of 429."""
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
 
     for _ in range(5):
@@ -252,6 +268,8 @@ def test_fail_closed_when_hit_raises(
     enable_rate_limits: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When the auth.login rate-limit backend raises a Redis connection error.
+    Then POST /auth/login returns 503 Service temporarily unavailable."""
     algorithm = _dep_instance(AuthLoginLimit).algorithm
 
     async def boom(**_kwargs):
@@ -272,6 +290,8 @@ def test_non_backend_errors_are_not_swallowed(
     enable_rate_limits: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When the auth.login rate-limit algorithm raises a programming error.
+    Then POST /auth/login propagates the ValueError."""
     algorithm = _dep_instance(AuthLoginLimit).algorithm
 
     async def boom(**_kwargs):

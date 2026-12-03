@@ -21,6 +21,8 @@ def summary_url(workspace_id: str) -> str:
 
 
 def test_summary_empty_workspace(client: TestClient) -> None:
+    """When GET /workspaces/{workspace_id}/tasks/summary reads an empty workspace.
+    Then 200 returns zero total, pending, in-progress, and completed counts."""
     register(client)
     headers = login(client)
     workspace = create_workspace(client, headers)
@@ -38,6 +40,8 @@ def test_summary_empty_workspace(client: TestClient) -> None:
 
 
 def test_summary_counts_mixed_statuses(client: TestClient) -> None:
+    """When GET /workspaces/{workspace_id}/tasks/summary reads mixed task statuses.
+    Then 200 returns total 4 with two pending, one in-progress, and one completed."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
@@ -87,6 +91,8 @@ def test_summary_counts_mixed_statuses(client: TestClient) -> None:
 
 
 def test_summary_viewer_can_read_stranger_forbidden(client: TestClient) -> None:
+    """When a viewer and a stranger request a workspace task summary.
+    Then the viewer gets 200 while real and missing workspaces return the stranger the same 403."""
     register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace_id = create_workspace(client, owner_headers)["id"]
@@ -117,6 +123,8 @@ def test_summary_viewer_can_read_stranger_forbidden(client: TestClient) -> None:
 
 
 def test_summary_tracks_create_update_delete(client: TestClient) -> None:
+    """When tasks are created, completed, and deleted between summary requests.
+    Then GET summary reflects each mutation's updated totals and status counts."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
@@ -165,6 +173,8 @@ def test_summary_tracks_create_update_delete(client: TestClient) -> None:
 def test_summary_cache_hit_skips_db(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When GET task summary finds a cached value.
+    Then 200 returns the cached counts without writing a replacement cache entry."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
@@ -193,6 +203,8 @@ def test_summary_cache_hit_skips_db(
 def test_summary_succeeds_when_cache_backend_errors(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When GET task summary has no usable cached value.
+    Then 200 falls back to database counts and returns the live summary."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
@@ -226,6 +238,8 @@ def test_summary_succeeds_when_cache_backend_errors(
 def test_mutation_calls_cache_invalidation(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When a task is created, updated, or deleted.
+    Then each mutation invalidates the workspace summary cache."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]

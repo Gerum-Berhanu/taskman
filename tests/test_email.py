@@ -12,6 +12,8 @@ from tests.test_api import FIXED_OTP, start_register
 
 
 def test_send_mail_uses_smtp_starttls_login_and_send(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When send_mail() uses the SMTP provider with credentials.
+    Then it opens SMTP with timeout 30, starts TLS, logs in, and sends the HTML message."""
     monkeypatch.setattr("app.infrastructure.email.mails.settings.email_enabled", True)
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.SMTP
@@ -82,6 +84,8 @@ def test_send_mail_uses_plain_smtp_when_credentials_empty(
 def test_send_mail_uses_resend_when_provider_is_resend(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When send_mail() uses the Resend provider.
+    Then it calls Resend with the configured sender and message, without opening SMTP."""
     monkeypatch.setattr("app.infrastructure.email.mails.settings.email_enabled", True)
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.RESEND
@@ -152,6 +156,8 @@ def test_send_mail_uses_smtp_even_when_resend_api_key_set(
 
 
 def test_send_mail_skips_when_email_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When send_mail() is called while email is disabled.
+    Then neither SMTP nor Resend is called."""
     monkeypatch.setattr("app.infrastructure.email.mails.settings.email_enabled", False)
 
     with (
@@ -165,6 +171,8 @@ def test_send_mail_skips_when_email_disabled(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_send_mail_swallows_smtp_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When send_mail() encounters an SMTP OSError.
+    Then the error is swallowed instead of escaping to the caller."""
     monkeypatch.setattr("app.infrastructure.email.mails.settings.email_enabled", True)
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.SMTP
@@ -183,6 +191,8 @@ def test_send_mail_swallows_smtp_errors(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_email_settings_require_resend_key_when_enabled() -> None:
+    """When EmailSettings enables the Resend provider without an API key.
+    Then validation raises ValidationError."""
     with pytest.raises(ValidationError):
         EmailSettings(
             _env_file=None,
@@ -193,6 +203,8 @@ def test_email_settings_require_resend_key_when_enabled() -> None:
 
 
 def test_email_settings_allow_empty_resend_key_for_smtp() -> None:
+    """When EmailSettings enables SMTP with an empty Resend API key.
+    Then validation succeeds with SMTP selected."""
     settings = EmailSettings(
         _env_file=None,
         email_enabled=True,
@@ -205,6 +217,8 @@ def test_email_settings_allow_empty_resend_key_for_smtp() -> None:
 def test_send_welcome_email_loads_template_and_returns_subject(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When send_welcome_email() renders a welcome message for an address.
+    Then it sends the expected HTML template and returns Welcome to Taskman."""
     captured: dict[str, str] = {}
 
     def _fake_send_mail(*, to: str, subject: str, html: str) -> None:
@@ -225,6 +239,8 @@ def test_send_welcome_email_loads_template_and_returns_subject(
 
 
 def test_register_schedules_welcome_email(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """When POST /auth/register/verify completes registration.
+    Then 201 schedules one welcome email to the registered address."""
     calls: list[str] = []
 
     def _fake_send_welcome(to: str) -> str:
@@ -246,6 +262,8 @@ def test_register_schedules_welcome_email(client: TestClient, monkeypatch: pytes
 def test_register_succeeds_when_smtp_fails(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When POST /auth/register/verify triggers a welcome email while SMTP is down.
+    Then registration still returns 201 with the created user's email."""
     monkeypatch.setattr("app.infrastructure.email.mails.settings.email_enabled", True)
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.SMTP

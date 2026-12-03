@@ -14,6 +14,8 @@ from tests.test_api import FIXED_OTP, PASSWORD, login, register, start_register
 
 
 def test_start_registration_returns_202_ticket(client: TestClient) -> None:
+    """When POST /auth/register starts registration for a new email.
+    Then 202 returns a registration ID and prompts for the emailed verification code."""
     body = start_register(client, email="otp-start@example.com")
 
     assert body["detail"] == "Check your email for a verification code"
@@ -21,6 +23,8 @@ def test_start_registration_returns_202_ticket(client: TestClient) -> None:
 
 
 def test_verify_registration_creates_user_and_allows_login(client: TestClient) -> None:
+    """When POST /auth/register/verify receives the correct OTP.
+    Then 201 creates the user and the new credentials can log in."""
     user = register(client, email="otp-ok@example.com")
 
     assert user["email"] == "otp-ok@example.com"
@@ -29,6 +33,8 @@ def test_verify_registration_creates_user_and_allows_login(client: TestClient) -
 
 
 def test_verify_rejects_bad_otp(client: TestClient) -> None:
+    """When POST /auth/register/verify receives the wrong OTP for a pending ticket.
+    Then 400 Invalid or expired registration code is returned."""
     pending = start_register(client, email="otp-bad@example.com")
 
     with patch(
@@ -48,6 +54,8 @@ def test_verify_rejects_bad_otp(client: TestClient) -> None:
 
 
 def test_verify_rejects_unknown_ticket(client: TestClient) -> None:
+    """When POST /auth/register/verify receives an unknown registration ID.
+    Then 400 Invalid or expired registration code is returned."""
     with patch(
         "app.users.jobs.send_welcome_email",
         return_value="Welcome to Taskman",
@@ -62,6 +70,8 @@ def test_verify_rejects_unknown_ticket(client: TestClient) -> None:
 
 
 def test_start_rejects_duplicate_email_after_verify(client: TestClient) -> None:
+    """When POST /auth/register uses an email that already completed verification.
+    Then 409 Account with this email already exists is returned."""
     register(client, email="otp-dup@example.com")
 
     with (
@@ -81,6 +91,8 @@ def test_start_rejects_duplicate_email_after_verify(client: TestClient) -> None:
 
 
 def test_attempts_exceeded_clears_ticket(client: TestClient) -> None:
+    """When POST /auth/register/verify exceeds the ticket's wrong-OTP attempt limit.
+    Then 400 Registration attempts exceeded is returned after prior invalid-code responses."""
     pending = start_register(client, email="otp-cap@example.com")
     registration_id = pending["registration_id"]
     max_attempts = settings.registration_otp_max_attempts
@@ -113,6 +125,8 @@ def test_attempts_exceeded_clears_ticket(client: TestClient) -> None:
 def test_verify_redis_failure_is_503(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When POST /auth/register/verify cannot read its pending ticket from Redis.
+    Then 503 Service temporarily unavailable is returned."""
     pending = start_register(client, email="otp-redis@example.com")
 
     async def _boom(*_args, **_kwargs):
@@ -138,6 +152,8 @@ def test_verify_redis_failure_is_503(
 def test_start_broker_publish_failure_is_503(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When POST /auth/register cannot publish the OTP email job.
+    Then 503 Service temporarily unavailable is returned."""
     def boom(*_args, **_kwargs):
         raise OperationalError("broker down")
 
@@ -189,6 +205,8 @@ def test_verify_welcome_broker_failure_still_201(
 def test_register_allows_any_domain_when_allowlist_empty(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When POST /auth/register uses any email domain with an empty allowlist.
+    Then 202 creates a pending registration ticket."""
     monkeypatch.setattr(settings, "allowed_email_domains", frozenset())
     registration_id = uuid4()
 
@@ -214,6 +232,8 @@ def test_register_allows_any_domain_when_allowlist_empty(
 def test_register_allows_domain_on_allowlist(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When POST /auth/register uses a domain on the configured allowlist.
+    Then 202 creates a pending registration ticket."""
     monkeypatch.setattr(settings, "allowed_email_domains", frozenset({"gmail.com"}))
     registration_id = uuid4()
 
@@ -239,6 +259,8 @@ def test_register_allows_domain_on_allowlist(
 def test_register_rejects_domain_outside_allowlist(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When POST /auth/register uses a domain outside the configured allowlist.
+    Then 400 Email domain is not allowed and no pending ticket is created."""
     monkeypatch.setattr(settings, "allowed_email_domains", frozenset({"gmail.com"}))
 
     with patch(

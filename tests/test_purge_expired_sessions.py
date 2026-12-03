@@ -87,6 +87,8 @@ async def _refresh_token_count_for_session(session_id: object) -> int:
 def test_delete_expired_removes_expired_session_and_tokens_keeps_live(
     client: TestClient,
 ) -> None:
+    """When the purge query deletes expired client sessions.
+    Then it removes the expired session and cascaded token while preserving the live pair."""
     expired_session_id, expired_token_id, live_session_id, live_token_id = asyncio.run(
         _seed_expired_and_live()
     )
@@ -103,6 +105,8 @@ def test_delete_expired_removes_expired_session_and_tokens_keeps_live(
 
 
 def test_beat_schedule_registers_session_purge() -> None:
+    """When the Celery beat schedule is inspected.
+    Then it registers taskman.purge_expired_client_sessions at the configured interval."""
     entry = celery_app.conf.beat_schedule["purge-expired-client-sessions"]
     assert entry["task"] == "taskman.purge_expired_client_sessions"
     assert entry["schedule"] == float(settings.session_purge_interval_seconds)
@@ -111,6 +115,8 @@ def test_beat_schedule_registers_session_purge() -> None:
 def test_purge_celery_task_invokes_job(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """When purge_expired_sessions_task.delay() runs.
+    Then it invokes run_purge_expired_sessions() once."""
     called: list[bool] = []
 
     async def fake() -> None:

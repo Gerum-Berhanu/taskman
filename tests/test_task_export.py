@@ -24,6 +24,8 @@ def export_url(workspace_id: str) -> str:
 
 
 def test_tasks_to_csv_header_and_null_cells() -> None:
+    """When tasks_to_csv() serializes a task with nullable fields.
+    Then it emits CSV_COLUMNS in order and writes null values as empty cells."""
     task_id = uuid4()
     workspace_id = uuid4()
     created = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
@@ -56,6 +58,8 @@ def test_tasks_to_csv_header_and_null_cells() -> None:
 
 
 def test_export_requires_authentication(client: TestClient) -> None:
+    """When POST /workspaces/{workspace_id}/tasks/export has no authentication.
+    Then 401 is returned."""
     workspace_id = str(uuid4())
     response = client.post(export_url(workspace_id))
 
@@ -63,6 +67,8 @@ def test_export_requires_authentication(client: TestClient) -> None:
 
 
 def test_export_stranger_gets_forbidden(client: TestClient) -> None:
+    """When a non-member posts to a workspace task export endpoint.
+    Then 403 Insufficient workspace permissions is returned."""
     register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace_id = create_workspace(client, owner_headers)["id"]
@@ -79,6 +85,8 @@ def test_export_stranger_gets_forbidden(client: TestClient) -> None:
 def test_export_viewer_accepted_and_schedules_worker(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When a workspace viewer posts to the task export endpoint.
+    Then 202 schedules one export for that workspace, email, and actor."""
     register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace_id = create_workspace(client, owner_headers)["id"]
@@ -115,6 +123,8 @@ def test_export_viewer_accepted_and_schedules_worker(
 def test_export_broker_publish_failure_is_503(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """When POST /workspaces/{workspace_id}/tasks/export cannot publish its worker job.
+    Then 503 Service temporarily unavailable is returned."""
     register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace_id = create_workspace(client, owner_headers)["id"]

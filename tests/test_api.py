@@ -114,6 +114,8 @@ def delete_tasks(
 
 
 def test_health(client: TestClient) -> None:
+    """When GET /health.
+    Then 200 and body {status: ok}."""
     response = client.get("/health")
 
     assert response.status_code == 200
@@ -121,6 +123,8 @@ def test_health(client: TestClient) -> None:
 
 
 def test_register_and_reject_duplicate_email(client: TestClient) -> None:
+    """When POST /auth/register for an email that already completed verification.
+    Then 409 with detail Account with this email already exists."""
     user = register(client)
 
     assert UUID(user["id"])
@@ -137,6 +141,8 @@ def test_register_and_reject_duplicate_email(client: TestClient) -> None:
 
 
 def test_login_and_read_current_user(client: TestClient) -> None:
+    """When POST /auth/login then GET /auth/me with the access token.
+    Then 200 returns the active user's public profile with a UTC created_at."""
     register(client)
     headers = login(client)
 
@@ -153,6 +159,8 @@ def test_login_and_read_current_user(client: TestClient) -> None:
 
 
 def test_login_rejects_invalid_password(client: TestClient) -> None:
+    """When POST /auth/login for a registered user with the wrong password.
+    Then 401 Incorrect email or password with a Bearer challenge."""
     register(client)
 
     response = client.post(
@@ -166,6 +174,8 @@ def test_login_rejects_invalid_password(client: TestClient) -> None:
 
 
 def test_current_user_rejects_invalid_token(client: TestClient) -> None:
+    """When GET /auth/me with an invalid bearer token.
+    Then 401 Could not validate credentials with a Bearer challenge."""
     response = client.get(
         "/auth/me",
         headers={"Authorization": "Bearer invalid-token"},
@@ -177,12 +187,16 @@ def test_current_user_rejects_invalid_token(client: TestClient) -> None:
 
 
 def test_protected_tasks_require_authentication(client: TestClient) -> None:
+    """When GET /workspaces/{workspace_id}/tasks without authentication.
+    Then 401 is returned."""
     response = client.get(tasks_url(str(uuid4())))
 
     assert response.status_code == 401
 
 
 def test_list_workspaces_empty_when_none(client: TestClient) -> None:
+    """When GET /workspaces for a user with no workspaces.
+    Then 200 returns an empty list."""
     register(client)
     headers = login(client)
 
@@ -192,6 +206,8 @@ def test_list_workspaces_empty_when_none(client: TestClient) -> None:
 
 
 def test_workspace_task_crud(client: TestClient) -> None:
+    """When an owner creates, reads, lists, updates, and deletes a workspace task.
+    Then each operation succeeds and the deleted task returns 404 Task not found."""
     register(client)
     headers = login(client)
     workspace = create_workspace(client, headers)
@@ -249,6 +265,8 @@ def test_workspace_task_crud(client: TestClient) -> None:
 def test_missing_task_update_404_delete_ignores_unknown(
     client: TestClient,
 ) -> None:
+    """When PATCH and bulk DELETE target an unknown task ID.
+    Then PATCH returns 404 Task not found while DELETE returns 204."""
     register(client)
     headers = login(client)
     workspace = create_workspace(client, headers)
@@ -268,6 +286,8 @@ def test_missing_task_update_404_delete_ignores_unknown(
 
 
 def test_viewer_cannot_create_or_delete_task(client: TestClient) -> None:
+    """When a workspace viewer lists, creates, and deletes tasks.
+    Then listing returns 200 while create and delete return 403."""
     register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace = create_workspace(client, owner_headers)
@@ -305,6 +325,8 @@ def test_viewer_cannot_create_or_delete_task(client: TestClient) -> None:
 
 
 def test_task_assignee_must_be_workspace_member(client: TestClient) -> None:
+    """When task create or update assigns members, outsiders, missing users, or null.
+    Then members and null succeed while non-members return 400; missing tasks return 404."""
     owner = register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace = create_workspace(client, owner_headers)
@@ -387,6 +409,8 @@ FORBIDDEN_DETAIL = "Insufficient workspace permissions"
 
 
 def test_workspace_access_errors_do_not_enumerate(client: TestClient) -> None:
+    """When a stranger reads tasks in real or missing workspaces, or an owner reads a missing workspace.
+    Then all return the same 403 Insufficient workspace permissions response."""
     register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace = create_workspace(client, owner_headers)
@@ -420,6 +444,8 @@ def test_workspace_access_errors_do_not_enumerate(client: TestClient) -> None:
 
 
 def test_reject_empty_workspace_name_and_task_title(client: TestClient) -> None:
+    """When workspace create or task create/update receives an empty required name or title.
+    Then each request returns 422."""
     register(client)
     headers = login(client)
 
@@ -454,6 +480,8 @@ def test_reject_empty_workspace_name_and_task_title(client: TestClient) -> None:
 
 def test_reject_oversized_email_and_task_description(client: TestClient) -> None:
     # Valid-looking shape but over the 254-char cap (and EmailStr length rules).
+    """When registration exceeds the email limit or task create/update exceeds 5000 description characters.
+    Then each oversized payload returns 422 while a 5000-character description succeeds."""
     oversized_email = f"{'a' * 64}@{'b' * 200}.com"
     assert len(oversized_email) > 254
 
@@ -496,6 +524,8 @@ def test_reject_oversized_email_and_task_description(client: TestClient) -> None
 def test_list_create_multi_and_rejects_empty_or_bare_object(
     client: TestClient,
 ) -> None:
+    """When POST /workspaces/{workspace_id}/tasks receives a batch, an empty list, or a bare object.
+    Then a valid batch returns 201 while empty and non-list bodies return 422."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
@@ -522,6 +552,8 @@ def test_list_create_multi_and_rejects_empty_or_bare_object(
 
 
 def test_list_create_over_max_rejected(client: TestClient) -> None:
+    """When POST /workspaces/{workspace_id}/tasks receives 51 items.
+    Then 422 rejects the batch above the 50-item maximum."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
@@ -537,6 +569,8 @@ def test_list_create_over_max_rejected(client: TestClient) -> None:
 
 
 def test_list_create_bad_assignee_creates_none(client: TestClient) -> None:
+    """When a task batch contains one valid assignee and one non-member assignee.
+    Then 400 rejects the batch and no tasks are created."""
     register(client, email="owner@example.com")
     headers = login(client, email="owner@example.com")
     workspace_id = create_workspace(client, headers)["id"]
@@ -570,6 +604,8 @@ def test_list_create_bad_assignee_creates_none(client: TestClient) -> None:
 
 
 def test_list_delete_multi_and_ignores_unknown_ids(client: TestClient) -> None:
+    """When bulk DELETE receives known and unknown task IDs.
+    Then 204 deletes known tasks and safely ignores unknown IDs."""
     register(client)
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
@@ -597,6 +633,8 @@ def test_list_delete_multi_and_ignores_unknown_ids(client: TestClient) -> None:
 
 
 def test_list_delete_empty_rejected_editor_forbidden(client: TestClient) -> None:
+    """When bulk DELETE receives an empty list or is called by an editor.
+    Then the empty request returns 422 and the editor request returns 403."""
     register(client, email="owner@example.com")
     owner_headers = login(client, email="owner@example.com")
     workspace_id = create_workspace(client, owner_headers)["id"]
