@@ -14,8 +14,8 @@ from app.rate_limit.dependencies import (
     DomainExportLimit,
     DomainWriteLimit,
 )
-from tests.test_api import create_workspace, login, post_tasks, register, tasks_url
-from tests.test_auth_refresh import login_tokens, logout, logout_all, refresh
+from tests.integrated.helpers import create_workspace, login, post_tasks, register, tasks_url
+from tests.integrated.helpers import login_tokens, logout, logout_all, refresh
 
 
 def _dep_instance(dep: DependsParam):

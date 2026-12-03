@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.tasks.jobs import CSV_COLUMNS, tasks_to_csv
 from app.tasks.models import Task
-from tests.test_api import (
+from tests.integrated.helpers import (
     FORBIDDEN_DETAIL,
     create_workspace,
     login,

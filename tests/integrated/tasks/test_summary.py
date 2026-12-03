@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
-from tests.test_api import (
+from tests.integrated.helpers import (
     FORBIDDEN_DETAIL,
     create_workspace,
     delete_tasks,
