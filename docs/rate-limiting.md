@@ -1,6 +1,6 @@
 # Rate limiting
 
-Per-route Redis limits apply when `RATE_LIMIT_ENABLED=true` (default in non-test overlays; pytest keeps it off unless a test opts in). Routes attach a named dependency alias from `app/dependencies/rate_limit.py` (for example `dependencies=[DomainWriteLimit]`). Before the handler runs, `RequireIPLimit` or `RequireUserLimit` resolves identity, hits Redis through `HITTERS`, and either allows the request or raises `RateLimitExceededError` (**429**, detail `Too many requests`, `Retry-After` from the algorithm). Backend failures log `rate_limit_backend_error` and **fail closed** with `ServiceUnavailableError` (**503**, detail `Service temporarily unavailable`).
+Per-route Redis limits apply when `RATE_LIMIT_ENABLED=true` (default in non-test overlays; pytest keeps it off unless a test opts in). Routes attach a named dependency alias from `app/rate_limit/dependencies.py` (for example `dependencies=[DomainWriteLimit]`). Before the handler runs, `RequireIPLimit` or `RequireUserLimit` resolves identity, hits Redis through `HITTERS`, and either allows the request or raises `RateLimitExceededError` (**429**, detail `Too many requests`, `Retry-After` from the algorithm). Backend failures log `rate_limit_backend_error` and **fail closed** with `ServiceUnavailableError` (**503**, detail `Service temporarily unavailable`).
 
 Scopes are shared **budget classes**, not one counter per URL. Same scope name => same Redis key family for that identity.
 
@@ -8,7 +8,7 @@ Scopes are shared **budget classes**, not one counter per URL. Same scope name =
 
 | Path | Role |
 |------|------|
-| `app/dependencies/rate_limit.py` | `SCOPES` presets, `RequireIPLimit` / `RequireUserLimit`, module aliases |
+| `app/rate_limit/dependencies.py` | `SCOPES` presets, `RequireIPLimit` / `RequireUserLimit`, module aliases |
 | `app/infrastructure/redis/rate_limit/` | `algorithm.py` (strategies + `HITTERS`); `__init__.py` re-exports only |
 | `app/infrastructure/redis/client.py` | Rate-limit client (`REDIS_RATE_LIMIT_URL`, index `/1`) + registered Lua scripts |
 | `app/infrastructure/redis/lua_loader.py` | Declared script names and packaged source loading |
@@ -27,7 +27,7 @@ Scopes are shared **budget classes**, not one counter per URL. Same scope name =
 | `domain.write` | user id | CUD (create/update/delete, add member, ...) | 30 / 1m | `sliding_window_counter` |
 | `domain.export` | user id | Export job outlier | 5 / 1m | `leaky_bucket` |
 
-Tune budgets and algorithms in the `SCOPES` dict in `app/dependencies/rate_limit.py`. Each `ScopeSpec` takes `window: timedelta` (default `timedelta(minutes=1)`). `RateLimitAlgorithm.hit` converts that to whole milliseconds for Lua. Aliases (`AuthLoginLimit`, `DomainWriteLimit`, ...) are built from that registry.
+Tune budgets and algorithms in the `SCOPES` dict in `app/rate_limit/dependencies.py`. Each `ScopeSpec` takes `window: timedelta` (default `timedelta(minutes=1)`). `RateLimitAlgorithm.hit` converts that to whole milliseconds for Lua. Aliases (`AuthLoginLimit`, `DomainWriteLimit`, ...) are built from that registry.
 
 ### Call sites
 

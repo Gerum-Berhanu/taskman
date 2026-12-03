@@ -65,32 +65,31 @@ App events share one call shape: `log_event(logger, level, event, *, after_commi
 ## Category
 
 Closed set: `http` | `domain` | `infra` | `ops`.  
-`CategoryFilter` walks the logger name upward (`app.services.task` -> `app.services` -> ...) until a prefix in the map matches; unknown -> `ops`. More specific prefixes win (e.g. `app.dependencies.rate_limit` over a bare `app.dependencies` if both existed). No `extra=` at call sites: put the logger under the right prefix.
+`CategoryFilter` walks the logger name upward (`app.tasks.service` -> `app.tasks` -> ...) until a prefix in the map matches; unknown -> `ops`. More specific prefixes win (for example `app.tasks.jobs` over `app.tasks`). No `extra=` at call sites: put the logger under the right prefix.
 
 | Logger-name prefix | category |
 |--------------------|----------|
-| `app.services` | `domain` |
+| Domain packages (`app.auth`, `app.users`, `app.tasks`, `app.workspaces`, `app.workspace_members`) | `domain` |
 | `app.infrastructure` | `infra` |
 | `app.middleware` | `http` |
 | `app.exceptions` | `http` |
-| `app.dependencies.rate_limit` | `http` |
-| `app.repositories` | `ops` |
-| `app.jobs` | `ops` |
+| `app.rate_limit` | `http` |
+| Domain `jobs` modules | `ops` |
 | `app.main` | `ops` |
 
 **Intentional mismatches** (tag name != envelope category; package wins):
 
 | Tag | Logger package | Envelope |
 |-----|----------------|----------|
-| `cache_backend_error` | `app.services.task` | `domain` (not `infra`) |
+| `cache_backend_error` | `app.tasks.service` | `domain` (not `infra`) |
 
 ## Catalog
 
 Inventory matches current `log_event` call sites. Section header = expected envelope category. Import tags from `app.observability.events.<scope>` (e.g. `from app.observability.events.http import HTTP_ACCESS`).
 
-### `http` - `app.observability.events.http` (`app.middleware.*`, `app.exceptions.handlers`, `app.dependencies.rate_limit`)
+### `http` - `app.observability.events.http` (`app.middleware.*`, `app.exceptions`, `app.rate_limit.*`)
 
-Access log: `AccessLogMiddleware` (`app/middleware/access_log.py`). App/validation errors: `app/exceptions/handlers.py`. Rate limits: `app/dependencies/rate_limit.py`.
+Access log: `AccessLogMiddleware` (`app/middleware/access_log.py`). App/validation errors: `app/exceptions.py`. Rate limits: `app/rate_limit/dependencies.py`.
 
 | Tag | Level | When | Fields |
 |-----|-------|------|--------|
@@ -112,7 +111,7 @@ Login/refresh failures surface as `app_error`, not service tags.
 | `email_send_failed` | `ERROR` + tb | Send raised; caller still succeeds | `email`, `subject` |
 | `email_skipped` | `INFO` | `EMAIL_ENABLED=false` | `email`, `reason` (`email_disabled`), `subject` |
 
-### `ops` - `app.observability.events.ops` (`app.repositories.*`, `app.jobs.*`)
+### `ops` - `app.observability.events.ops` (domain `jobs.py` modules)
 
 | Tag | Level | When | Fields |
 |-----|-------|------|--------|
@@ -122,7 +121,7 @@ Login/refresh failures surface as `app_error`, not service tags.
 | `client_sessions_purged` | `INFO` | Purge job deleted expired sessions (Beat-scheduled or manual CLI) | `deleted` |
 | `client_sessions_purge_failed` | `ERROR` + tb | Purge job raised; Celery worker fails the task / CLI exits non-zero | - |
 
-### `domain` - `app.observability.events.domain` (`app.services.*`; success tags use `after_commit=`)
+### `domain` - `app.observability.events.domain` (domain `service.py` modules; success tags use `after_commit=`)
 
 | Tag | Level | When | Fields |
 |-----|-------|------|--------|

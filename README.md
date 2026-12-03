@@ -79,8 +79,8 @@ OTP mail, welcome mail, and task export enqueue onto RabbitMQ. Expired client se
 docker start rabbitmq_development
 # or: docker run -d --name rabbitmq_development -p 5672:5672 -p 15672:15672 rabbitmq:4-management-alpine
 
-uv run celery -A app.workers.celery_app worker --loglevel=INFO --pool=solo
-uv run celery -A app.workers.celery_app beat --loglevel=INFO
+uv run celery -A app.infrastructure.messaging.celery_app worker --loglevel=INFO --pool=solo
+uv run celery -A app.infrastructure.messaging.celery_app beat --loglevel=INFO
 ```
 
 Point `RABBITMQ_URL` in private `env/.env.development` at that broker. Manual purge without Beat: `just purge-expired-sessions`. Details: [docs/email.md](docs/email.md#background-jobs-celery--rabbitmq).

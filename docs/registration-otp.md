@@ -81,11 +81,11 @@ Also needs `REDIS_REGISTRATION_URL` (and the other Redis URLs for limits/cache) 
 | Path | Role |
 |------|------|
 | `app/api/auth.py` | `/register`, `/register/verify` |
-| `app/services/user.py` | `start_registration`, `complete_registration` |
+| `app/users/service.py` | `start_registration`, `complete_registration` |
 | `app/infrastructure/redis/registration/pending.py` | Hash create/get/clear/`incr_attempt` |
 | `app/infrastructure/email/mails.py` | `send_registration_otp_email` |
 | `app/infrastructure/email/templates/registration_otp.html` | OTP mail body |
 | `app/core/security.py` | Generate / hash / verify OTP |
-| `app/dependencies/rate_limit.py` | `auth.register`, `auth.register.verify` |
+| `app/rate_limit/dependencies.py` | `auth.register`, `auth.register.verify` |
 
 See also: [email.md](email.md), [rate-limiting.md](rate-limiting.md), [caching.md](caching.md) (summary cache is fail-**open**; this path is fail-**closed**).

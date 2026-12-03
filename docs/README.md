@@ -18,17 +18,16 @@
 
 | Path | Role |
 |------|------|
-| `app/core/` | Shared primitives (config, security, time, request context) |
+| `app/core/` | Shared primitives (config, time, request context) |
 | `app/observability/` | Logging setup, `log_event`, event tag modules (`events/`) |
-| `app/exceptions/` | Domain error types + FastAPI JSON error handlers |
+| `app/exceptions.py` | Shared error base + FastAPI JSON error handlers |
 | `app/middleware/` | ASGI middleware (`AccessLogMiddleware`, request id) |
-| `app/dependencies/` | FastAPI DI (session/UoW, services, rate limits, RBAC) |
-| `app/infrastructure/database/` | Engine / session factory |
+| `app/auth/`, `app/users/` | Authentication, sessions, users, and registration |
+| `app/workspaces/`, `app/workspace_members/` | Workspace routes, services, models, and RBAC |
+| `app/tasks/` | Task routes, service, model, cache, and export job |
+| `app/rate_limit/` | Route rate-limit dependencies and algorithms |
+| `app/infrastructure/database/` | Engine, session factory, and `UnitOfWork` |
 | `app/infrastructure/email/` | Mail orchestration + providers + templates |
-| `app/infrastructure/redis/` | Redis client, cache helpers, rate-limit algorithms, Lua scripts |
-| `app/jobs/` | Out-of-request runners (`export/`, `purge/`; purge also on Celery Beat) |
-| `app/dto/api/` | HTTP request/response DTOs (public contract) |
-| `app/dto/repository/` | Persistence DTOs (`*Record` / `*CreateData` / `*UpdateData`) |
-| `app/repositories/` | Persistence repos + `UnitOfWork`; shared `create` / `get` on `BaseRepository` |
-| `app/services/` | Application services (see [services.md](services.md)) |
-| `app/api/`, `app/models/` | Routes (`dto.api` only), ORM models |
+| `app/infrastructure/messaging/` | Celery app and Beat schedule |
+| `app/infrastructure/redis/` | Redis clients, operations, and Lua scripts |
+| `app/models.py` | Shared ORM base |

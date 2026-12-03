@@ -40,12 +40,12 @@ OTP mail, welcome mail, and task export are **enqueued** with Celery (`.delay`) 
 
 | Job | Enqueued from | Publish failure | Celery task | Worker runs |
 |-----|---------------|-----------------|-------------|-------------|
-| Registration OTP | `UserService.start_registration` after Redis ticket | **503** (`Service temporarily unavailable`); ticket left for TTL | `taskman.send_registration_otp_email_task` | `send_registration_otp_email` |
-| Welcome | `UserService` `after_commit` after verify | Log `after_commit_failed`; verify stays **201** | `taskman.send_welcome_email_task` | `send_welcome_email` |
-| Task export | `TaskService.export` | **503** (not **202**) | `taskman.export_workspace_tasks` | `run_tasks_export` (via sync->async bridge) |
+| Registration OTP | `users.service.start_registration` after Redis ticket | **503** (`Service temporarily unavailable`); ticket left for TTL | `taskman.send_registration_otp_email_task` | `send_registration_otp_email` |
+| Welcome | `users.service.complete_registration` `after_commit` | Log `after_commit_failed`; verify stays **201** | `taskman.send_welcome_email_task` | `send_welcome_email` |
+| Task export | `tasks.service.export` | **503** (not **202**) | `taskman.export_workspace_tasks` | `run_tasks_export` (via sync->async bridge) |
 | Expired sessions | Celery Beat (`SESSION_PURGE_INTERVAL_SECONDS`) | N/A (scheduler); job logs `client_sessions_purge_failed` | `taskman.purge_expired_client_sessions` | `run_purge_expired_sessions` |
 
-Local host: run RabbitMQ, then `celery -A app.workers.celery_app worker` (on Windows prefer `--pool=solo`) and `celery -A app.workers.celery_app beat` in separate terminals. Compose staging/prod include `rabbitmq` + `worker` + `beat` (see README). Manual purge without waiting for Beat: `just purge-expired-sessions`.
+Local host: run RabbitMQ, then `celery -A app.infrastructure.messaging.celery_app worker` (on Windows prefer `--pool=solo`) and `celery -A app.infrastructure.messaging.celery_app beat` in separate terminals. Compose staging/prod include `rabbitmq` + `worker` + `beat` (see README). Manual purge without waiting for Beat: `just purge-expired-sessions`.
 
 ## Registration OTP email
 
@@ -57,7 +57,7 @@ After a successful `POST /auth/register/verify` commit, Taskman enqueues a welco
 
 ### Flow
 
-1. `UserService.complete_registration` creates the user and queues work with `UnitOfWork.after_commit`.
+1. `users.service.complete_registration` creates the user and queues work with `UnitOfWork.after_commit`.
 2. One callback logs `user_registered` in-process via `log_event(..., after_commit=uow)` (not on the broker).
 3. Another calls `send_welcome_email_task.delay(...)` so Celery publishes to RabbitMQ after a successful commit.
 4. Session / UoW use `scope="function"`, so commit (and those `after_commit` callbacks) run after the path function returns and **before** the response is sent.
@@ -72,7 +72,7 @@ A workspace **viewer** (or higher) calls `POST /workspaces/{workspace_id}/tasks/
 
 ### Flow
 
-1. `TaskService.export` calls `export_workspace_tasks.delay(...)` with the requester's email and `actor_id` from request context (stringify `workspace_id` for the broker). Broker/publish errors map to `ServiceUnavailableError`.
+1. `tasks.service.export` calls `export_workspace_tasks.delay(...)` with the requester's email and `actor_id` from request context (stringify `workspace_id` for the broker). Broker/publish errors map to `ServiceUnavailableError`.
 2. On publish ack, the HTTP response is **202**; the worker has not necessarily finished.
 3. The worker runs `run_tasks_export`, which opens its **own** async session + `UnitOfWork` (never the request-scoped UoW), loads all tasks in the workspace, builds CSV via `tasks_to_csv`, then calls `send_tasks_export_email` inside `asyncio.to_thread` so the sync mailer stays off the event loop.
 4. On success the worker logs `task_export_sent`. Any load/CSV/worker failure after a successful publish logs `task_export_failed` with traceback; the client already got **202** (worker fail-soft).
@@ -103,14 +103,13 @@ Transport behavior (`EMAIL_ENABLED`, `email_sent`, `email_send_failed`, `email_s
 | `app/infrastructure/email/templates/welcome.html` | Welcome body (`{% extends "base.html" %}`) |
 | `app/infrastructure/email/templates/registration_otp.html` | Registration OTP body |
 | `app/infrastructure/email/templates/tasks_export.html` | Export body (`{% extends "base.html" %}`) |
-| `app/jobs/export/tasks_csv.py` | Pure CSV builder (`tasks_to_csv`) |
-| `app/jobs/export/task_export.py` | Export job body (`run_tasks_export`) |
-| `app/workers/celery_app.py` | Celery app (`broker=settings.rabbitmq_url`) + Beat schedule |
-| `app/workers/tasks.py` | Thin Celery task wrappers (`.delay` / Beat targets) |
-| `app/jobs/purge/expired_sessions.py` | Expired session purge job body |
-| `app/services/user.py` | OTP `.delay`; welcome `.delay` in `after_commit` |
-| `app/services/task.py` | Export `.delay` |
-| `app/api/tasks.py` | `POST .../tasks/export` -> 202 |
+| `app/tasks/jobs.py` | CSV builder, export job body, and stable Celery task |
+| `app/auth/jobs.py` | Expired session purge body and stable Celery task |
+| `app/users/jobs.py` | Registration and welcome email Celery tasks |
+| `app/infrastructure/messaging/celery_app.py` | Celery app and Beat schedule |
+| `app/users/service.py` | OTP `.delay`; welcome `.delay` in `after_commit` |
+| `app/tasks/service.py` | Export `.delay` |
+| `app/tasks/router.py` | `POST .../tasks/export` -> 202 |
 
 ## Env
 
