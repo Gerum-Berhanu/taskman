@@ -1,5 +1,5 @@
 from sqlmodel import Field
-from app.models.base import BaseTable
+from app.models import BaseTable
 
 
 class Workspace(BaseTable, table=True):

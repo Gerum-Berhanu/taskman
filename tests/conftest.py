@@ -12,12 +12,11 @@ from sqlalchemy.pool import NullPool
 from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-import app.models  # noqa: F401 - register models on metadata
 from app.auth.models import ClientSession, RefreshToken
 from app.auth.utils import hash_refresh_token
 from app.core.timeutils import utcnow
 from app.infrastructure.database.unit_of_work import UnitOfWork
-from app.dependencies import get_uow
+from app.infrastructure.database.dependencies import get_uow
 from app.main import app
 from app.infrastructure.messaging.celery_app import celery_app
 from app.users import service as users_service

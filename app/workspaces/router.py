@@ -4,14 +4,10 @@ from fastapi import APIRouter, Depends
 from pydantic import UUID4
 from starlette.status import HTTP_201_CREATED
 
-from app.dependencies import (
-    CurrentUserDep,
-    DomainReadLimit,
-    DomainWriteLimit,
-    RequireRole,
-    UowDep,
-    get_current_user,
-)
+from app.auth.dependencies import CurrentUserDep, get_current_user
+from app.infrastructure.database.dependencies import UowDep
+from app.rate_limit.dependencies import DomainReadLimit, DomainWriteLimit
+from app.workspace_members.dependencies import RequireRole
 from app.workspace_members import service as members_service
 from app.workspace_members.schemas import (
     WorkspaceMemberCreate,

@@ -1,4 +1,4 @@
-"""Ops log event tags (app.repositories.* / app.jobs.* -> envelope ops)."""
+"""Operational log event tags for background jobs and process concerns."""
 
 AFTER_COMMIT_FAILED = "after_commit_failed"
 CLIENT_SESSIONS_PURGED = "client_sessions_purged"

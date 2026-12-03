@@ -7,7 +7,11 @@ from sqlmodel import SQLModel
 from sqlmodel.sql.sqltypes import AutoString
 
 from app.core.config import settings
-import app.models
+import app.auth.models  # noqa: F401
+import app.tasks.models  # noqa: F401
+import app.users.models  # noqa: F401
+import app.workspace_members.models  # noqa: F401
+import app.workspaces.models  # noqa: F401
 
 
 # this is the Alembic Config object, which provides

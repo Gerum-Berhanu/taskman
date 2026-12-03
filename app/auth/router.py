@@ -15,7 +15,8 @@ from app.auth.cookies import (
 from app.auth import service as auth_service
 from app.auth.dependencies import CurrentUserDep
 from app.auth.exceptions import InvalidTokenError
-from app.dependencies import (
+from app.infrastructure.database.dependencies import UowDep
+from app.rate_limit.dependencies import (
     AuthLoginLimit,
     AuthLogoutLimit,
     AuthRefreshLimit,
@@ -23,7 +24,6 @@ from app.dependencies import (
     AuthRegisterVerifyLimit,
     DomainReadLimit,
     DomainWriteLimit,
-    UowDep,
 )
 from app.auth.schemas import (
     AccessTokenResponse,

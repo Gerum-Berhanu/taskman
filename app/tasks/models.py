@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlmodel import Field
 
 from app.core.timeutils import UTCDateTime
-from app.models.base import BaseTable
+from app.models import BaseTable
 
 
 class Task(BaseTable, table=True):

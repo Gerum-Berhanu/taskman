@@ -4,14 +4,12 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import UUID4
 from starlette.status import HTTP_201_CREATED, HTTP_202_ACCEPTED, HTTP_204_NO_CONTENT
 
-from app.dependencies import (
-    CurrentUserDep,
+from app.auth.dependencies import CurrentUserDep, get_current_user
+from app.infrastructure.database.dependencies import UowDep
+from app.rate_limit.dependencies import (
     DomainExportLimit,
     DomainReadLimit,
     DomainWriteLimit,
-    RequireRole,
-    UowDep,
-    get_current_user,
 )
 from app.tasks import service as tasks_service
 from app.tasks.schemas import (
@@ -22,6 +20,7 @@ from app.tasks.schemas import (
     TaskUpdate,
 )
 from app.workspace_members.schemas import WorkspaceMemberRole
+from app.workspace_members.dependencies import RequireRole
 
 router = APIRouter(
     prefix="/workspaces/{workspace_id}/tasks",

@@ -17,7 +17,7 @@ from app.exceptions import (
 )
 from app.auth.dependencies import CurrentUserDep
 from app.infrastructure.redis.lua_loader import LuaScriptName
-from app.infrastructure.redis.rate_limit import HITTERS
+from app.rate_limit.algorithm import HITTERS
 from app.observability.events.http import RATE_LIMIT_BACKEND_ERROR, RATE_LIMIT_EXCEEDED
 from app.observability.log_event import log_event
 

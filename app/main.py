@@ -10,7 +10,7 @@ from app.auth import router as auth
 from app.tasks import router as tasks
 from app.workspaces import router as workspaces
 from app.core.config import settings
-from app.dependencies import SessionDep
+from app.infrastructure.database.dependencies import SessionDep
 from app.exceptions import ServiceUnavailableError, register_exception_handlers
 from app.middleware.registry import register_middlewares
 from app.infrastructure.database.session import engine

@@ -7,8 +7,8 @@ from redis import Redis
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 from app.core.config import settings
-from app.infrastructure.redis.rate_limit import HITTERS
-from app.dependencies import (
+from app.rate_limit.algorithm import HITTERS
+from app.rate_limit.dependencies import (
     AuthLoginLimit,
     AuthLogoutLimit,
     DomainExportLimit,
@@ -62,7 +62,7 @@ def test_auth_login_returns_429_with_retry_after(
     client: TestClient, enable_rate_limits: None
 ) -> None:
     # token_bucket auth.login: burst of `limit`, then deny.
-    from app.dependencies.rate_limit import SCOPES
+    from app.rate_limit.dependencies import SCOPES
 
     login_limit = SCOPES["auth.login"].limit
     for _ in range(login_limit):
@@ -83,7 +83,7 @@ def test_auth_register_and_refresh_do_not_share_login_counter(
     client: TestClient, enable_rate_limits: None
 ) -> None:
     # Burn auth.login; auth.register is a different Redis key.
-    from app.dependencies.rate_limit import SCOPES
+    from app.rate_limit.dependencies import SCOPES
 
     login_limit = SCOPES["auth.login"].limit
     for _ in range(login_limit):

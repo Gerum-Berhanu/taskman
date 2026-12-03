@@ -5,7 +5,7 @@ from sqlmodel import Field
 
 from app.core.config import settings
 from app.core.timeutils import UTCDateTime, utcnow
-from app.models.base import BaseTable
+from app.models import BaseTable
 
 
 class RefreshToken(BaseTable, table=True):

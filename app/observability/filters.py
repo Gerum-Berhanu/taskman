@@ -15,13 +15,18 @@ class LogCategory(StrEnum):
 
 # Logger-name prefixes -> envelope category. Longest match wins via walk-up.
 _PACKAGE_CATEGORY: dict[str, LogCategory] = {
-    "app.services": LogCategory.DOMAIN,
+    "app.auth": LogCategory.DOMAIN,
+    "app.tasks": LogCategory.DOMAIN,
+    "app.users": LogCategory.DOMAIN,
+    "app.workspace_members": LogCategory.DOMAIN,
+    "app.workspaces": LogCategory.DOMAIN,
+    "app.auth.jobs": LogCategory.OPS,
+    "app.tasks.jobs": LogCategory.OPS,
+    "app.users.jobs": LogCategory.OPS,
     "app.infrastructure": LogCategory.INFRA,
-    "app.dependencies.rate_limit": LogCategory.HTTP,
+    "app.rate_limit": LogCategory.HTTP,
     "app.middleware": LogCategory.HTTP,
     "app.exceptions": LogCategory.HTTP,
-    "app.repositories": LogCategory.OPS,
-    "app.jobs": LogCategory.OPS,
     "app.main": LogCategory.OPS,
 }
 
