@@ -1,6 +1,7 @@
 """Workspace-scoped task use cases and queries."""
 
 from logging import ERROR, INFO, getLogger
+from typing import cast
 from uuid import UUID
 
 from celery.exceptions import OperationalError
@@ -60,10 +61,10 @@ async def create(
         {**item.model_dump(), "workspace_id": workspace_id}
         for item in payload
     ]
-    result = await uow.session.execute(
+    result = await uow.session.exec(
         insert(Task).values(rows).returning(Task)
     )
-    tasks = list(result.scalars().all())
+    tasks = cast(list[Task], list(result.scalars().all()))
     log_event(
         logger,
         INFO,
