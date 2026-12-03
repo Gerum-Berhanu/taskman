@@ -177,11 +177,11 @@ def test_summary_cache_hit_skips_db(
         "completed": 0,
     }
     monkeypatch.setattr(
-        "app.services.task.get_cached_summary",
+        "app.tasks.service.get_cached_summary",
         AsyncMock(return_value=cached),
     )
     set_mock = AsyncMock()
-    monkeypatch.setattr("app.services.task.set_cached_summary", set_mock)
+    monkeypatch.setattr("app.tasks.service.set_cached_summary", set_mock)
 
     response = client.get(summary_url(workspace_id), headers=headers)
 
@@ -203,11 +203,11 @@ def test_summary_succeeds_when_cache_backend_errors(
     assert created.status_code == 201, created.text
 
     monkeypatch.setattr(
-        "app.services.task.get_cached_summary",
+        "app.tasks.service.get_cached_summary",
         AsyncMock(return_value=None),
     )
     monkeypatch.setattr(
-        "app.services.task.set_cached_summary",
+        "app.tasks.service.set_cached_summary",
         AsyncMock(),
     )
 
@@ -232,7 +232,7 @@ def test_mutation_calls_cache_invalidation(
 
     invalidate_mock = AsyncMock()
     monkeypatch.setattr(
-        "app.services.task.invalidate_summary_cache", invalidate_mock
+        "app.tasks.service.invalidate_summary_cache", invalidate_mock
     )
 
     created = post_tasks(

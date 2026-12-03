@@ -5,7 +5,7 @@ Importing this package registers every table model on SQLModel.metadata
 """
 
 from app.auth.models import ClientSession, RefreshToken
-from app.models.task import Task
+from app.tasks.models import Task
 from app.users.models import User
 from app.workspace_members.models import WorkspaceMember
 from app.workspaces.models import Workspace

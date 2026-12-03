@@ -6,7 +6,7 @@ from app.auth.schemas import (
     RegisterPendingResponse,
     UserCreateResponse,
 )
-from app.dto.api.task import (
+from app.tasks.schemas import (
     TaskCreate,
     TaskRead,
     TaskStatus,

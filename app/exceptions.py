@@ -28,16 +28,6 @@ class AppError(Exception):
     headers: dict[str, str] | None = None
 
 
-class AssigneeNotInWorkspaceError(AppError):
-    status_code = HTTP_400_BAD_REQUEST
-    detail = "Assignee is not a member of the workspace"
-
-
-class TaskNotFoundError(AppError):
-    status_code = HTTP_404_NOT_FOUND
-    detail = "Task not found"
-
-
 class ServiceUnavailableError(AppError):
     status_code = HTTP_503_SERVICE_UNAVAILABLE
     detail = "Service temporarily unavailable"

@@ -205,7 +205,7 @@ def test_domain_export_separate_from_domain_write(
     async def fake_run(*, workspace_id, to_email: str, actor_id: str | None = None) -> None:
         return None
 
-    monkeypatch.setattr("app.workers.tasks.run_tasks_export", fake_run)
+    monkeypatch.setattr("app.tasks.jobs.run_tasks_export", fake_run)
 
     register(client)
     headers = login(client)

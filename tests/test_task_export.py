@@ -9,8 +9,8 @@ import pytest
 from celery.exceptions import OperationalError
 from fastapi.testclient import TestClient
 
-from app.jobs.export.tasks_csv import CSV_COLUMNS, tasks_to_csv
-from app.dto.repository import TaskRecord
+from app.tasks.jobs import CSV_COLUMNS, tasks_to_csv
+from app.tasks.models import Task
 from tests.test_api import (
     FORBIDDEN_DETAIL,
     create_workspace,
@@ -28,7 +28,7 @@ def test_tasks_to_csv_header_and_null_cells() -> None:
     workspace_id = uuid4()
     created = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
 
-    row = TaskRecord(
+    row = Task(
         id=task_id,
         title="Export me",
         description=None,
@@ -100,7 +100,7 @@ def test_export_viewer_accepted_and_schedules_worker(
     ) -> None:
         scheduled.append((str(workspace_id), to_email, actor_id))
 
-    monkeypatch.setattr("app.workers.tasks.run_tasks_export", fake_run)
+    monkeypatch.setattr("app.tasks.jobs.run_tasks_export", fake_run)
 
     response = client.post(export_url(workspace_id), headers=viewer_headers)
 
@@ -133,7 +133,7 @@ def test_export_broker_publish_failure_is_503(
         raise OperationalError("broker down")
 
     monkeypatch.setattr(
-        "app.services.task.export_workspace_tasks.delay",
+        "app.tasks.service.export_workspace_tasks.delay",
         boom,
     )
 

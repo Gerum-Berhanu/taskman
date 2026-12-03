@@ -10,10 +10,17 @@ from app.dependencies import (
     DomainReadLimit,
     DomainWriteLimit,
     RequireRole,
-    TaskServiceDep,
+    UowDep,
     get_current_user,
 )
-from app.dto.api.task import TaskCreateBatch, TaskDeleteBatch, TaskRead, TaskSummaryRead, TaskUpdate
+from app.tasks import service as tasks_service
+from app.tasks.schemas import (
+    TaskCreateBatch,
+    TaskDeleteBatch,
+    TaskRead,
+    TaskSummaryRead,
+    TaskUpdate,
+)
 from app.workspace_members.schemas import WorkspaceMemberRole
 
 router = APIRouter(
@@ -35,9 +42,9 @@ OWNER = WorkspaceMemberRole.OWNER
     dependencies=[DomainWriteLimit, Depends(RequireRole(EDITOR))],
 )
 async def create_task(
-    payload: TaskCreateBatch, workspace_id: UUID4, task_service: TaskServiceDep
+    payload: TaskCreateBatch, workspace_id: UUID4, uow: UowDep
 ) -> list[TaskRead]:
-    return await task_service.create(payload, workspace_id)
+    return await tasks_service.create(uow, payload, workspace_id)
 
 
 @router.get(
@@ -46,9 +53,9 @@ async def create_task(
     dependencies=[DomainReadLimit, Depends(RequireRole(VIEWER))]
 )
 async def get_task_summary(
-    workspace_id: UUID4, task_service: TaskServiceDep
+    workspace_id: UUID4, uow: UowDep
 ) -> TaskSummaryRead:
-    return await task_service.summary(workspace_id)
+    return await tasks_service.summary(uow, workspace_id)
 
 
 @router.post(
@@ -59,11 +66,11 @@ async def get_task_summary(
 )
 async def export_tasks(
     workspace_id: UUID4,
-    task_service: TaskServiceDep,
+    uow: UowDep,
     current_user: CurrentUserDep,
 ) -> Response:
-    await task_service.export(
-        workspace_id,
+    await tasks_service.export(
+        uow, workspace_id,
         to_email=current_user.email,
     )
     return Response(status_code=HTTP_202_ACCEPTED)
@@ -75,9 +82,9 @@ async def export_tasks(
     dependencies=[DomainReadLimit, Depends(RequireRole(VIEWER))]
 )
 async def get_task(
-    workspace_id: UUID4, task_id: UUID4, task_service: TaskServiceDep
+    workspace_id: UUID4, task_id: UUID4, uow: UowDep
 ) -> TaskRead:
-    return await task_service.get(workspace_id, task_id)
+    return await tasks_service.get(uow, workspace_id, task_id)
 
 
 @router.get(
@@ -86,9 +93,9 @@ async def get_task(
     dependencies=[DomainReadLimit, Depends(RequireRole(VIEWER))]
 )
 async def list_tasks(
-    workspace_id: UUID4, task_service: TaskServiceDep
+    workspace_id: UUID4, uow: UowDep
 ) -> list[TaskRead]:
-    return await task_service.list_all(workspace_id)
+    return await tasks_service.list_all(uow, workspace_id)
 
 
 @router.patch(
@@ -100,9 +107,9 @@ async def update_task(
     workspace_id: UUID4,
     task_id: UUID4,
     payload: TaskUpdate,
-    task_service: TaskServiceDep,
+    uow: UowDep,
 ) -> TaskRead:
-    return await task_service.update(workspace_id, task_id, payload)
+    return await tasks_service.update(uow, workspace_id, task_id, payload)
 
 
 @router.delete(
@@ -113,6 +120,6 @@ async def update_task(
 async def delete_task(
     payload: TaskDeleteBatch,
     workspace_id: UUID4,
-    task_service: TaskServiceDep
+    uow: UowDep
 ) -> None:
-    await task_service.delete(workspace_id, payload)
+    await tasks_service.delete(uow, workspace_id, payload)

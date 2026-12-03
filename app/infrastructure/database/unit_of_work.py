@@ -9,7 +9,6 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.infrastructure.database.session import async_session_factory
 from app.observability.events.ops import AFTER_COMMIT_FAILED
 from app.observability.log_event import log_event
-from app.repositories.task import TaskRepository
 
 
 logger = logging.getLogger(__name__)
@@ -28,7 +27,6 @@ class UnitOfWork:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
-        self.tasks = TaskRepository(session)
         self._after_commit: list[Callable[[], None]] = []
 
     def after_commit(self, callback: Callable[[], None]) -> None:

@@ -16,9 +16,6 @@ from app.dependencies.rate_limit import (
     SCOPES,
 )
 from app.workspace_members.dependencies import RequireRole, role_at_least
-from app.dependencies.service import (
-    TaskServiceDep,
-)
 
 __all__ = [
     "AuthLoginLimit",
@@ -35,7 +32,6 @@ __all__ = [
     "RequireUserLimit",
     "SCOPES",
     "SessionDep",
-    "TaskServiceDep",
     "UowDep",
     "get_current_user",
     "get_session",
