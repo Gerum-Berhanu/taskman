@@ -15,11 +15,12 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 import app.models  # noqa: F401 - register models on metadata
 from app.core.security import hash_refresh_token
 from app.core.timeutils import utcnow
-from app.repositories.unit_of_work import UnitOfWork
+from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.dependencies import get_uow
 from app.main import app
 from app.models import ClientSession
-from app.workers.celery_app import celery_app
+from app.infrastructure.messaging.celery_app import celery_app
+from app.users import service as users_service
 
 
 @pytest.fixture(autouse=True)
@@ -82,7 +83,9 @@ async def _set_user_active(user_id: UUID, *, is_active: bool) -> None:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
         async with UnitOfWork(session) as uow:
-            updated = await uow.users.set_is_active(user_id, is_active=is_active)
+            updated = await users_service.set_is_active(
+                uow, user_id, is_active=is_active
+            )
             assert updated is not None
 
 

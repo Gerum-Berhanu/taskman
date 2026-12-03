@@ -5,7 +5,7 @@ from uuid import UUID
 
 from app.exceptions import WorkspaceForbiddenError
 from app.dto.repository import WorkspaceCreateData, WorkspaceRecord
-from app.repositories.unit_of_work import UnitOfWork
+from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.dto.api.workspace import WorkspaceCreate, WorkspaceRead
 from app.dto.api.workspace_member import WorkspaceMemberCreate, WorkspaceMemberRole
 from app.observability.events.domain import WORKSPACE_CREATED

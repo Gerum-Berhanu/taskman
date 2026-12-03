@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.observability.events.domain import TASKS_CREATED, TASK_UPDATED
 from app.observability.log_event import log_event
-from app.repositories.unit_of_work import UnitOfWork
+from app.infrastructure.database.unit_of_work import UnitOfWork
 
 
 logger = getLogger(__name__)

@@ -9,7 +9,6 @@ from app.dto.repository.refresh_token import (
     RefreshTokenRecord,
 )
 from app.dto.repository.task import TaskCreateData, TaskRecord, TaskUpdateData
-from app.dto.repository.user import UserCreateData, UserRecord
 from app.dto.repository.workspace import WorkspaceCreateData, WorkspaceRecord
 from app.dto.repository.workspace_member import (
     WorkspaceMemberCreateData,
@@ -24,8 +23,6 @@ __all__ = [
     "TaskCreateData",
     "TaskRecord",
     "TaskUpdateData",
-    "UserCreateData",
-    "UserRecord",
     "WorkspaceCreateData",
     "WorkspaceMemberCreateData",
     "WorkspaceMemberRecord",

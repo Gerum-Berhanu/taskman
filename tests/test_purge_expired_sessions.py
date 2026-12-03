@@ -13,12 +13,12 @@ from app.core.timeutils import utcnow
 from app.dto.repository import (
     ClientSessionCreateData,
     RefreshTokenCreateData,
-    UserCreateData,
 )
 from app.main import app
 from app.models import ClientSession, RefreshToken
-from app.repositories.unit_of_work import UnitOfWork
-from app.workers.celery_app import celery_app
+from app.infrastructure.database.unit_of_work import UnitOfWork
+from app.infrastructure.messaging.celery_app import celery_app
+from app.users.models import User
 from app.workers.tasks import purge_expired_sessions_task
 
 
@@ -27,12 +27,10 @@ async def _seed_expired_and_live() -> tuple[object, object, object, object]:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
         async with UnitOfWork(session) as uow:
-            user = await uow.users.create(
-                UserCreateData(
-                    email="purge@example.com",
-                    hashed_password="not-used",
-                )
-            )
+            user = User(email="purge@example.com", hashed_password="not-used")
+            session.add(user)
+            await session.flush()
+            await session.refresh(user)
             expired = await uow.client_sessions.create(
                 ClientSessionCreateData(user_id=user.id)
             )

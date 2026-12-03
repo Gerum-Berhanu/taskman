@@ -13,7 +13,7 @@ from app.dto.api.task import (
     TaskSummaryRead,
     TaskUpdate,
 )
-from app.dto.api.user import UserCreate, UserRead
+from app.users.schemas import UserCreate, UserRead
 from app.dto.api.workspace import WorkspaceCreate, WorkspaceRead
 from app.dto.api.workspace_member import (
     WorkspaceMemberCreate,

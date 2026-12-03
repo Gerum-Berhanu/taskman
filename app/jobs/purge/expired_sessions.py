@@ -8,7 +8,7 @@ from app.observability.events.ops import (
 )
 from app.observability.log_event import log_event
 from app.observability.setup import setup_logging
-from app.repositories import unit_of_work
+from app.infrastructure.database.unit_of_work import unit_of_work
 
 
 logger = logging.getLogger(__name__)

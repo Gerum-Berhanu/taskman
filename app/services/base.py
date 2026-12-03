@@ -1,6 +1,6 @@
 """Shared application service helpers."""
 
-from app.repositories.unit_of_work import UnitOfWork
+from app.infrastructure.database.unit_of_work import UnitOfWork
 
 
 class BaseService:

@@ -7,7 +7,6 @@ from sqlalchemy.exc import IntegrityError
 
 from app.exceptions import (
     MembershipAlreadyExistsError,
-    UserNotFoundError,
     WorkspaceForbiddenError,
 )
 from app.core.request_context import current_user_id_ctx
@@ -20,6 +19,8 @@ from app.dto.repository import WorkspaceMemberCreateData, WorkspaceMemberRecord
 from app.observability.events.domain import WORKSPACE_MEMBER_ADDED
 from app.observability.log_event import log_event
 from app.services.base import BaseService
+from app.users import service as users_service
+from app.users.exceptions import UserNotFoundError
 
 
 logger = getLogger(__name__)
@@ -41,7 +42,7 @@ class WorkspaceMemberService(BaseService):
             # Same as non-member: do not reveal whether the workspace exists.
             raise WorkspaceForbiddenError
 
-        user = await self._uow.users.get(payload.user_id)
+        user = await users_service.get(self._uow, payload.user_id)
         if user is None:
             raise UserNotFoundError
 

@@ -24,10 +24,11 @@ from app.dependencies import (
     CurrentUserDep,
     DomainReadLimit,
     DomainWriteLimit,
-    UserServiceDep,
+    UowDep,
 )
 from app.dto.api.auth import AccessTokenResponse, ClientSessionRead, LoginCredentials, RegisterVerify, UserCreateResponse
-from app.dto.api.user import UserCreate, UserRead
+from app.users import service as users_service
+from app.users.schemas import UserCreate, UserRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -39,9 +40,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     dependencies=[AuthRegisterLimit],
 )
 async def start_registration(
-    payload: UserCreate, user_service: UserServiceDep
+    payload: UserCreate, uow: UowDep
 ) -> RegisterPendingResponse:
-    ticket = await user_service.start_registration(payload)
+    ticket = await users_service.start_registration(uow, payload)
     return RegisterPendingResponse(registration_id=ticket)
 
 
@@ -52,9 +53,9 @@ async def start_registration(
     dependencies=[AuthRegisterVerifyLimit],
 )
 async def complete_registration(
-    payload: RegisterVerify, user_service: UserServiceDep
+    payload: RegisterVerify, uow: UowDep
 ) -> UserCreateResponse:
-    return await user_service.complete_registration(payload)
+    return await users_service.complete_registration(uow, payload)
 
 
 @router.post(

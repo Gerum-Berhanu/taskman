@@ -12,7 +12,6 @@ from app.observability.log_event import log_event
 from app.repositories.client_session import ClientSessionRepository
 from app.repositories.refresh_token import RefreshTokenRepository
 from app.repositories.task import TaskRepository
-from app.repositories.user import UserRepository
 from app.repositories.workspace import WorkspaceRepository
 from app.repositories.workspace_member import WorkspaceMemberRepository
 
@@ -33,7 +32,6 @@ class UnitOfWork:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
-        self.users = UserRepository(session)
         self.tasks = TaskRepository(session)
         self.refresh_tokens = RefreshTokenRepository(session)
         self.client_sessions = ClientSessionRepository(session)

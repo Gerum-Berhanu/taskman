@@ -15,21 +15,18 @@ from app.exceptions import (
     InvalidTokenError,
     SessionNotFoundError,
 )
-from app.core.security import (
-    generate_refresh_token,
-    get_password_hash,
-    hash_refresh_token,
-    verify_password,
-)
+from app.core.security import generate_refresh_token, hash_refresh_token
 from app.core.timeutils import ensure_utc, utcnow
 from app.dto.repository import (
     ClientSessionCreateData,
     ClientSessionRecord,
     RefreshTokenCreateData,
     RefreshTokenRecord,
-    UserRecord,
 )
-from app.dto.api.user import UserRead
+from app.users import service as users_service
+from app.users.schemas import UserRead
+from app.users.models import User
+from app.users.utils import get_password_hash, verify_password
 from app.observability.events.domain import (
     USER_LOGIN_SUCCEEDED,
     USER_LOGOUT,
@@ -47,9 +44,9 @@ _DUMMY_HASH = get_password_hash("__timing_guard__")
 class AuthService(BaseService):
     """Login, refresh, logout, and access-token validation."""
 
-    async def _authenticate(self, email: EmailStr, password: str) -> UserRecord:
+    async def _authenticate(self, email: EmailStr, password: str) -> User:
         """Verify email/password and return the user record (with credentials)."""
-        user = await self._uow.users.get_by_email(email)
+        user = await users_service.get_by_email(self._uow, email)
         if not user:
             verify_password(password, _DUMMY_HASH)
             raise InvalidCredentialsError
@@ -187,7 +184,7 @@ class AuthService(BaseService):
         if ensure_utc(session.expires_at) <= utcnow():
             await self._delete_and_reject(session.id)
 
-        user = await self._uow.users.get(session.user_id)
+        user = await users_service.get(self._uow, session.user_id)
         if user is None or not user.is_active:
             await self._delete_and_reject(session.id)
 
@@ -299,7 +296,7 @@ class AuthService(BaseService):
     async def get_user_from_token(self, token: str) -> UserRead:
         """Load the active user for an access token as a credential-free UserRead."""
         user_id = self._get_id_from_token(token)
-        user = await self._uow.users.get(user_id)
+        user = await users_service.get(self._uow, user_id)
         if user is None or not user.is_active:
             raise InvalidTokenError
         return UserRead.model_validate(user, from_attributes=True)

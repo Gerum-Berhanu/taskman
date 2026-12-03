@@ -19,9 +19,9 @@ def start_register(
 ) -> dict:
     """POST /auth/register -> 202 pending ticket (OTP generation patched)."""
     with (
-        patch("app.services.user.generate_registration_otp", return_value=FIXED_OTP),
+        patch("app.users.service.generate_registration_otp", return_value=FIXED_OTP),
         patch(
-            "app.workers.tasks.send_registration_otp_email",
+            "app.users.jobs.send_registration_otp_email",
             return_value="Your Taskman verification code",
         ),
     ):
@@ -42,7 +42,7 @@ def verify_register(
 ) -> dict:
     """POST /auth/register/verify -> 201 user (welcome mail patched)."""
     with patch(
-        "app.workers.tasks.send_welcome_email",
+        "app.users.jobs.send_welcome_email",
         return_value="Welcome to Taskman",
     ):
         response = client.post(

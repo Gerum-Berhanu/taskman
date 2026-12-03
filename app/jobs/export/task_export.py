@@ -6,7 +6,7 @@ from app.infrastructure.email.mails import send_tasks_export_email
 from app.jobs.export.tasks_csv import tasks_to_csv
 from app.observability.events.ops import TASK_EXPORT_FAILED, TASK_EXPORT_SENT
 from app.observability.log_event import log_event
-from app.repositories import unit_of_work
+from app.infrastructure.database.unit_of_work import unit_of_work
 
 logger = logging.getLogger(__name__)
 

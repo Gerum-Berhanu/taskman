@@ -8,8 +8,6 @@ from app.dto.repository import (
     TaskCreateData,
     TaskRecord,
     TaskUpdateData,
-    UserCreateData,
-    UserRecord,
     WorkspaceCreateData,
     WorkspaceMemberCreateData,
     WorkspaceMemberRecord,
@@ -18,8 +16,6 @@ from app.dto.repository import (
 from app.repositories.client_session import ClientSessionRepository
 from app.repositories.refresh_token import RefreshTokenRepository
 from app.repositories.task import TaskRepository
-from app.repositories.unit_of_work import UnitOfWork, unit_of_work
-from app.repositories.user import UserRepository
 from app.repositories.workspace import WorkspaceRepository
 from app.repositories.workspace_member import WorkspaceMemberRepository
 
@@ -34,11 +30,6 @@ __all__ = [
     "TaskRecord",
     "TaskRepository",
     "TaskUpdateData",
-    "UnitOfWork",
-    "unit_of_work",
-    "UserCreateData",
-    "UserRecord",
-    "UserRepository",
     "WorkspaceCreateData",
     "WorkspaceMemberCreateData",
     "WorkspaceMemberRecord",

@@ -2,7 +2,7 @@ from datetime import datetime
 from pydantic import UUID4, BaseModel, Field
 
 from app.core.config import settings
-from app.dto.api.user import UserBase
+from app.users.schemas import UserBase
 
 
 class LoginCredentials(UserBase):

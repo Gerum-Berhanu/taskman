@@ -32,7 +32,7 @@ def test_verify_rejects_bad_otp(client: TestClient) -> None:
     pending = start_register(client, email="otp-bad@example.com")
 
     with patch(
-        "app.workers.tasks.send_welcome_email",
+        "app.users.jobs.send_welcome_email",
         return_value="Welcome to Taskman",
     ):
         response = client.post(
@@ -49,7 +49,7 @@ def test_verify_rejects_bad_otp(client: TestClient) -> None:
 
 def test_verify_rejects_unknown_ticket(client: TestClient) -> None:
     with patch(
-        "app.workers.tasks.send_welcome_email",
+        "app.users.jobs.send_welcome_email",
         return_value="Welcome to Taskman",
     ):
         response = client.post(
@@ -65,9 +65,9 @@ def test_start_rejects_duplicate_email_after_verify(client: TestClient) -> None:
     register(client, email="otp-dup@example.com")
 
     with (
-        patch("app.services.user.generate_registration_otp", return_value=FIXED_OTP),
+        patch("app.users.service.generate_registration_otp", return_value=FIXED_OTP),
         patch(
-            "app.workers.tasks.send_registration_otp_email",
+            "app.users.jobs.send_registration_otp_email",
             return_value="Your Taskman verification code",
         ),
     ):
@@ -87,7 +87,7 @@ def test_attempts_exceeded_clears_ticket(client: TestClient) -> None:
 
     for _ in range(max_attempts):
         with patch(
-            "app.workers.tasks.send_welcome_email",
+            "app.users.jobs.send_welcome_email",
             return_value="Welcome to Taskman",
         ):
             bad = client.post(
@@ -98,7 +98,7 @@ def test_attempts_exceeded_clears_ticket(client: TestClient) -> None:
         assert bad.json()["detail"] == "Invalid or expired registration code"
 
     with patch(
-        "app.workers.tasks.send_welcome_email",
+        "app.users.jobs.send_welcome_email",
         return_value="Welcome to Taskman",
     ):
         exceeded = client.post(
@@ -119,7 +119,7 @@ def test_verify_redis_failure_is_503(
         raise RedisError("redis down")
 
     monkeypatch.setattr(
-        "app.services.user.get_pending",
+        "app.users.service.get_pending",
         _boom,
     )
 
@@ -142,11 +142,11 @@ def test_start_broker_publish_failure_is_503(
         raise OperationalError("broker down")
 
     monkeypatch.setattr(
-        "app.services.user.send_registration_otp_email_task.delay",
+        "app.users.service.send_registration_otp_email_task.delay",
         boom,
     )
 
-    with patch("app.services.user.generate_registration_otp", return_value=FIXED_OTP):
+    with patch("app.users.service.generate_registration_otp", return_value=FIXED_OTP):
         response = client.post(
             "/auth/register",
             json={"email": "otp-broker@example.com", "password": PASSWORD},
@@ -168,7 +168,7 @@ def test_verify_welcome_broker_failure_still_201(
         raise OperationalError("broker down")
 
     monkeypatch.setattr(
-        "app.services.user.send_welcome_email_task.delay",
+        "app.users.service.send_welcome_email_task.delay",
         boom,
     )
 
@@ -193,13 +193,13 @@ def test_register_allows_any_domain_when_allowlist_empty(
     registration_id = uuid4()
 
     with (
-        patch("app.services.user.generate_registration_otp", return_value=FIXED_OTP),
+        patch("app.users.service.generate_registration_otp", return_value=FIXED_OTP),
         patch(
-            "app.services.user.create_pending",
+            "app.users.service.create_pending",
             new_callable=AsyncMock,
             return_value=registration_id,
         ) as create_pending,
-        patch("app.services.user.send_registration_otp_email_task.delay"),
+        patch("app.users.service.send_registration_otp_email_task.delay"),
     ):
         response = client.post(
             "/auth/register",
@@ -218,13 +218,13 @@ def test_register_allows_domain_on_allowlist(
     registration_id = uuid4()
 
     with (
-        patch("app.services.user.generate_registration_otp", return_value=FIXED_OTP),
+        patch("app.users.service.generate_registration_otp", return_value=FIXED_OTP),
         patch(
-            "app.services.user.create_pending",
+            "app.users.service.create_pending",
             new_callable=AsyncMock,
             return_value=registration_id,
         ) as create_pending,
-        patch("app.services.user.send_registration_otp_email_task.delay"),
+        patch("app.users.service.send_registration_otp_email_task.delay"),
     ):
         response = client.post(
             "/auth/register",
@@ -242,7 +242,7 @@ def test_register_rejects_domain_outside_allowlist(
     monkeypatch.setattr(settings, "allowed_email_domains", frozenset({"gmail.com"}))
 
     with patch(
-        "app.services.user.create_pending", new_callable=AsyncMock
+        "app.users.service.create_pending", new_callable=AsyncMock
     ) as create_pending:
         response = client.post(
             "/auth/register",
