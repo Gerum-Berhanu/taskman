@@ -137,9 +137,10 @@ class InfraSettings(BaseSettings):
 class ObservabilitySettings(BaseSettings):
     """Log level and sink format flags."""
 
-    log_file: bool = True
-    log_json: bool = False
+    log_as_json: bool = False
     log_level: str = "INFO"
+    log_to_file: bool = True
+    log_to_stdout: bool = True
 
 
 class Settings(

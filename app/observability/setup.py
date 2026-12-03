@@ -30,7 +30,7 @@ _NOISY_LOGGERS = (
 def _build_formatter() -> logging.Formatter:
     """Build the text or JSON formatter based on settings."""
     formatter: logging.Formatter = (
-        JsonFormatter() if settings.log_json else DefaultFormatter()
+        JsonFormatter() if settings.log_as_json else DefaultFormatter()
     )
     formatter.converter = time.gmtime
     return formatter
@@ -58,9 +58,10 @@ def setup_logging() -> None:
     formatter = _build_formatter()
     filters = (RequestIdFilter(), CategoryFilter())
 
-    _attach_to_root(logging.StreamHandler(sys.stdout), formatter, filters)
+    if settings.log_to_stdout:
+        _attach_to_root(logging.StreamHandler(sys.stdout), formatter, filters)
 
-    if settings.log_file:
+    if settings.log_to_file:
         _LOG_DIR.mkdir(parents=True, exist_ok=True)
         file_handler = TimedRotatingFileHandler(
             _LOG_DIR / "app.log",

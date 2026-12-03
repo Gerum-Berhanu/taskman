@@ -28,30 +28,30 @@ Queryable admin audit history is **out of scope** until there is a real complian
 
 | Sink | When |
 |------|------|
-| Stdout | Always |
-| Rotating file | When `LOG_FILE=true` |
-| JSON lines | When `LOG_JSON=true` (text otherwise) |
+| Stdout | When `LOG_TO_STDOUT=true` |
+| Rotating file | When `LOG_TO_FILE=true` |
+| JSON lines | When `LOG_AS_JSON=true` (text otherwise) |
 
-JSON on stdout is the intended handoff for an external collector later. Taskman does **not** store app logs in Postgres. Settings: `LOG_LEVEL`, `LOG_JSON`, `LOG_FILE`.
+JSON on stdout is the intended handoff for an external collector later. Taskman does **not** store app logs in Postgres. Settings: `LOG_LEVEL`, `LOG_AS_JSON`, `LOG_TO_FILE`, `LOG_TO_STDOUT`.
 
 ## Format
 
 App events share one call shape: `log_event(logger, level, event, *, after_commit=None, exc_info=False, **fields)`. Prefer bare levels from `logging` (`INFO`, `WARNING`, `ERROR`). Field keys come from the catalog below: no prose, no `category=` in the payload. On failure inside an `except`, pass `exc_info=True`.
 
-**Text** (`LOG_JSON=false`): envelope then `event key=value …`. Values for `detail` / `subject` are `repr`'d (may contain spaces). Tag-only events are just the event string.
+**Text** (`LOG_AS_JSON=false`): envelope then `event key=value ...`. Values for `detail` / `subject` are `repr`'d (may contain spaces). Tag-only events are just the event string.
 
 ```text
-2026-01-01 12:00:00Z | WARNING | http | app.exceptions.handlers | req-1 | validation_error actor_id=- detail='Field required at email'
+2026-01-01 12:00:00Z | WARNING | http | app.exceptions | req-1 | validation_error actor_id=- detail='Field required at email'
 ```
 
-**JSON** (`LOG_JSON=true`): same envelope keys as top-level fields, plus `event` (catalog tag) and `fields` (attr object; `{}` if tag-only). No top-level rendered `message` for app events: do not nest attrs under a `message` object. Third-party / non-catalog logs (no `event` on the record) keep a `message` string. When a traceback is attached, JSON also has `exception`.
+**JSON** (`LOG_AS_JSON=true`): same envelope keys as top-level fields, plus `event` (catalog tag) and `fields` (attr object; `{}` if tag-only). No top-level rendered `message` for app events: do not nest attrs under a `message` object. Third-party / non-catalog logs (no `event` on the record) keep a `message` string. When a traceback is attached, JSON also has `exception`.
 
 ```json
 {
   "timestamp": "2026-01-01 12:00:00Z",
   "level": "WARNING",
   "category": "http",
-  "logger": "app.exceptions.handlers",
+  "logger": "app.exceptions",
   "request_id": "req-1",
   "event": "validation_error",
   "fields": {"actor_id": "-", "detail": "Field required at email"}
