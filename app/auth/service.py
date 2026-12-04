@@ -7,11 +7,13 @@ from uuid import UUID
 import jwt
 from pydantic import EmailStr
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, delete, select
 
 from app.auth.exceptions import (
     InvalidCredentialsError,
     InvalidTokenError,
+    LoginConflictError,
     SessionNotFoundError,
 )
 from app.auth.models import ClientSession, RefreshToken
@@ -76,20 +78,25 @@ async def login(
     ip_address: str | None = None,
 ) -> tuple[str, str, UUID]:
     user = await _authenticate(uow, email, password)
-    if device_id is not None:
-        await uow.session.exec(
-            delete(ClientSession).where(col(ClientSession.device_id) == device_id)
-        )
-    await _make_room(uow, user.id)
 
     client_session = ClientSession(
         user_id=user.id,
         user_agent=_clip(user_agent, 512),
         ip_address=_clip(ip_address, 45),
-        **({"device_id": device_id} if device_id is not None else {}),
     )
+
+    if device_id is not None:
+        await uow.session.exec(
+            delete(ClientSession).where(col(ClientSession.device_id) == device_id)
+        )
+        client_session.device_id = device_id
+    await _make_room(uow, user.id)
+
     uow.session.add(client_session)
-    await uow.session.flush()
+    try:
+        await uow.session.flush()
+    except IntegrityError:
+        raise LoginConflictError from None
 
     raw_token = generate_refresh_token()
     refresh_token = RefreshToken(
@@ -97,10 +104,8 @@ async def login(
         token_hash=hash_refresh_token(raw_token),
     )
     uow.session.add(refresh_token)
-    await uow.session.flush()
     client_session.active_token_id = refresh_token.id
     await uow.session.flush()
-    await uow.session.refresh(client_session)
 
     logger.info(
         USER_LOGIN_SUCCEEDED,
