@@ -5,6 +5,7 @@
 | [auth-cookies.md](auth-cookies.md) | Access Bearer + HttpOnly refresh/device cookies; session purge via Beat |
 | [caching.md](caching.md) | Task summary Redis cache (TTL, keys, fail-open, invalidation) |
 | [commit-messages.md](commit-messages.md) | How we write git commits |
+| [../README.md](../README.md#database-connection-pool) | Database pool env (`DB_POOL_*`), Compose per-process sizing |
 | [services.md](services.md) | Public vs private service methods (API DTOs vs `_` helpers) |
 | [email.md](email.md) | SMTP + Jinja HTML; Celery worker + Beat (mail, export, session purge) |
 | [registration-otp.md](registration-otp.md) | Email OTP registration tickets (202 start / 201 verify); optional `ALLOWED_EMAIL_DOMAINS` |
@@ -26,7 +27,7 @@
 | `app/workspaces/`, `app/workspace_members/` | Workspace routes, services, models, and RBAC |
 | `app/tasks/` | Task routes, service, model, cache, and export job |
 | `app/rate_limit/` | Route rate-limit dependencies and algorithms |
-| `app/infrastructure/database/` | Engine, session factory, and `UnitOfWork` |
+| `app/infrastructure/database/` | Engine (pool from `DB_POOL_*` settings), session factory, and `UnitOfWork` |
 | `app/infrastructure/email/` | Mail orchestration + providers + templates |
 | `app/infrastructure/messaging/` | Celery app and Beat schedule |
 | `app/infrastructure/redis/` | Redis clients, operations, and Lua scripts |

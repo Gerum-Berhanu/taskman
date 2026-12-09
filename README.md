@@ -61,6 +61,29 @@ Compose stacks also pass `--env-file env/env-compose/.env.*` so `${POSTGRES_*}` 
 | `test` | Overridden to temp SQLite in `conftest` | Host Redis (pytest still needs Redis up) |
 | `production` | Host Postgres **or** overridden in Compose | Same pattern |
 
+### Database connection pool
+
+Each process that imports `app.infrastructure.database.session` gets its **own** SQLAlchemy engine and pool. Size pools with env (see `env-example/` `# Infra` keys), not with process-name branches in Python. Compose `api` / `worker` / `beat` set these explicitly so the same image can differ per service.
+
+| Env | Role |
+|-----|------|
+| `DB_POOL_CLASS` | `queue` (warm `QueuePool`) or `null` (`NullPool`: connect on checkout, close on return) |
+| `DB_POOL_SIZE` | Warm connections kept open (`queue` only) |
+| `DB_MAX_OVERFLOW` | Extra connections above size for short bursts (`queue` only) |
+| `DB_POOL_TIMEOUT` | Seconds to wait for a free connection (`queue` only) |
+| `DB_POOL_RECYCLE` | Max connection age in seconds before reconnect (`queue` only); `-1` disables |
+| `DB_POOL_PRE_PING` | Check connections on checkout |
+
+`DbPoolClass` in `app/core/config.py` is the closed set (`queue` / `null` today). Adding another pool later is a new enum member plus one `match` arm in `_engine_kwargs` (`app/infrastructure/database/session.py`). SQLite URLs always force `null` in that helper. Integrated tests build their own `NullPool` factory in `tests/integrated/conftest.py` and do not use the app engine pool settings.
+
+Budget for Postgres (ops, not enforced in code):
+
+```text
+(pool_size + max_overflow) * DB-importing processes  <=  max_connections - reserve
+```
+
+Leave roughly 10-20 connections in reserve for migrations, `psql`, and deploys. A typical Compose stack is three DB-importing processes (API + worker + Beat). Staging/prod Compose uses `queue` on API (overflow 10) and worker (overflow 5), and `null` on Beat.
+
 ## Redis before local API runs
 
 The app **tries to connect each Redis client during lifespan** (`init_all_fail_open`). If a client fails, the API still starts and logs `redis_unavailable_at_startup` with that client's `role`. At request time, policies differ: **cache** stays fail-open (summary falls through to Postgres); **rate limit** and **registration** Redis fail closed with **503**; see [docs/rate-limiting.md](docs/rate-limiting.md), [docs/caching.md](docs/caching.md), and [docs/registration-otp.md](docs/registration-otp.md). For `just dev`, `just staging`, `just prod`, `just test`, or `just pytest`, start a Redis that matches those profile URLs first so limits and registration tickets actually work (Docker example):
