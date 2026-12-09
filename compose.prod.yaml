@@ -24,6 +24,12 @@ services:
       # Overrides localhost from env/.env.production for the Compose network.
       # POSTGRES_* / REDIS_* / RABBITMQ_* come from --env-file (see `just compose-prod`).
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      DB_MAX_OVERFLOW: "10"
+      DB_POOL_CLASS: queue
+      DB_POOL_PRE_PING: "true"
+      DB_POOL_RECYCLE: "1800"
+      DB_POOL_SIZE: "5"
+      DB_POOL_TIMEOUT: "30"
       REDIS_CACHE_URL: redis://${REDIS_HOST}:${REDIS_PORT}/0
       REDIS_RATE_LIMIT_URL: redis://${REDIS_HOST}:${REDIS_PORT}/1
       REDIS_REGISTRATION_URL: redis://${REDIS_HOST}:${REDIS_PORT}/2
@@ -37,6 +43,12 @@ services:
     environment:
       TASKMAN_ENV: production
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      DB_MAX_OVERFLOW: "5"
+      DB_POOL_CLASS: queue
+      DB_POOL_PRE_PING: "true"
+      DB_POOL_RECYCLE: "1800"
+      DB_POOL_SIZE: "5"
+      DB_POOL_TIMEOUT: "30"
       REDIS_CACHE_URL: redis://${REDIS_HOST}:${REDIS_PORT}/0
       REDIS_RATE_LIMIT_URL: redis://${REDIS_HOST}:${REDIS_PORT}/1
       REDIS_REGISTRATION_URL: redis://${REDIS_HOST}:${REDIS_PORT}/2
@@ -50,6 +62,12 @@ services:
     environment:
       TASKMAN_ENV: production
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      DB_MAX_OVERFLOW: "10"
+      DB_POOL_CLASS: "null"
+      DB_POOL_PRE_PING: "true"
+      DB_POOL_RECYCLE: "1800"
+      DB_POOL_SIZE: "5"
+      DB_POOL_TIMEOUT: "30"
       REDIS_CACHE_URL: redis://${REDIS_HOST}:${REDIS_PORT}/0
       REDIS_RATE_LIMIT_URL: redis://${REDIS_HOST}:${REDIS_PORT}/1
       REDIS_REGISTRATION_URL: redis://${REDIS_HOST}:${REDIS_PORT}/2
