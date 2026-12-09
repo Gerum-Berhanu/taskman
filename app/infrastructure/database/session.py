@@ -2,12 +2,39 @@
 
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.core.config import settings
+from app.core.config import DbPoolClass, Settings, settings
 
 
-engine = create_async_engine(url=settings.database_url)
+def _engine_kwargs(cfg: Settings) -> dict:
+    """Build create_async_engine kwargs from pool settings."""
+    pool = (
+        DbPoolClass.NULL
+        if cfg.database_url.startswith("sqlite")
+        else cfg.db_pool_class
+    )
+    match pool:
+        case DbPoolClass.NULL:
+            return {
+                "poolclass": NullPool,
+                "pool_pre_ping": cfg.db_pool_pre_ping,
+            }
+        case DbPoolClass.QUEUE:
+            return {
+                "pool_size": cfg.db_pool_size,
+                "max_overflow": cfg.db_max_overflow,
+                "pool_timeout": cfg.db_pool_timeout,
+                "pool_recycle": cfg.db_pool_recycle,
+                "pool_pre_ping": cfg.db_pool_pre_ping,
+            }
+
+
+engine = create_async_engine(
+    url=settings.database_url,
+    **_engine_kwargs(settings),
+)
 
 
 # SQLite only - Postgres already enforces FKs
