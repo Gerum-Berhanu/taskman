@@ -22,5 +22,6 @@ if settings.database_url.startswith("sqlite"):
 async_session_factory = async_sessionmaker(
     engine,
     class_=AsyncSession,
+    autoflush=False,
     expire_on_commit=False,
 )

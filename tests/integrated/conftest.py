@@ -50,6 +50,7 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
     test_session_factory = async_sessionmaker(
         test_engine,
         class_=AsyncSession,
+        autoflush=False,
         expire_on_commit=False,
     )
 

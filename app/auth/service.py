@@ -104,6 +104,7 @@ async def login(
         token_hash=hash_refresh_token(raw_token),
     )
     uow.session.add(refresh_token)
+    await uow.session.flush()
     client_session.active_token_id = refresh_token.id
     await uow.session.flush()
 
