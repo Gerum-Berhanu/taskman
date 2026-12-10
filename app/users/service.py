@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.core.config import settings
-from app.auth.schemas import RegisterVerify, UserCreateResponse
+from app.auth.schemas import RegisterVerify
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.redis.errors import REDIS_DATA_ERRORS
 from app.observability.events.domain import USER_REGISTERED
@@ -24,7 +24,7 @@ from app.users.jobs import (
 )
 from app.users.models import User
 from app.users.pending import clear_pending, create_pending, get_pending, incr_attempt
-from app.users.schemas import UserCreate
+from app.users.schemas import UserCreate, UserRead
 from app.users.utils import (
     generate_registration_otp,
     get_password_hash,
@@ -108,7 +108,7 @@ async def _verify_registration(
 
 async def complete_registration(
     uow: UnitOfWork, payload: RegisterVerify
-) -> UserCreateResponse:
+) -> UserRead:
     email, hashed_password, registration_id = await _verify_registration(payload)
     try:
         user = User(email=email, hashed_password=hashed_password)
@@ -131,4 +131,4 @@ async def complete_registration(
         email=user.email,
     )
     uow.after_commit(lambda: send_welcome_email_task.delay(user.email))
-    return UserCreateResponse(id=user.id, email=user.email)
+    return UserRead.model_validate(user, from_attributes=True)

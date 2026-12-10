@@ -31,7 +31,6 @@ from app.auth.schemas import (
     LoginCredentials,
     RegisterVerify,
     RegistrationPendingData,
-    UserCreateResponse,
 )
 from app.schemas import OperationResponse, OperationStatus
 from app.users import service as users_service
@@ -59,14 +58,19 @@ async def start_registration(
 
 @router.post(
     "/register/verify",
-    response_model=UserCreateResponse,
+    response_model=OperationResponse[UserRead],
     status_code=HTTP_201_CREATED,
     dependencies=[AuthRegisterVerifyLimit],
 )
 async def complete_registration(
     payload: RegisterVerify, uow: UowDep
-) -> UserCreateResponse:
-    return await users_service.complete_registration(uow, payload)
+) -> OperationResponse[UserRead]:
+    user = await users_service.complete_registration(uow, payload)
+    return OperationResponse(
+        status=OperationStatus.COMPLETED,
+        message="User registered successfully",
+        data=user,
+    )
 
 
 @router.post(

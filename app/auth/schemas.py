@@ -9,11 +9,6 @@ class LoginCredentials(UserBase):
     password: str
 
 
-class UserCreateResponse(UserBase):
-    id: UUID4
-    detail: str = "User registered successfully"
-
-
 class RegistrationPendingData(BaseModel):
     """Ticket payload for OperationResponse data after registration start."""
 
