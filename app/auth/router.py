@@ -29,10 +29,11 @@ from app.auth.schemas import (
     AccessTokenResponse,
     ClientSessionRead,
     LoginCredentials,
-    RegisterPendingResponse,
     RegisterVerify,
+    RegistrationPendingData,
     UserCreateResponse,
 )
+from app.schemas import OperationResponse, OperationStatus
 from app.users import service as users_service
 from app.users.schemas import UserCreate, UserRead
 
@@ -41,15 +42,19 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post(
     "/register",
-    response_model=RegisterPendingResponse,
+    response_model=OperationResponse[RegistrationPendingData],
     status_code=HTTP_202_ACCEPTED,
     dependencies=[AuthRegisterLimit],
 )
 async def start_registration(
     payload: UserCreate, uow: UowDep
-) -> RegisterPendingResponse:
+) -> OperationResponse[RegistrationPendingData]:
     ticket = await users_service.start_registration(uow, payload)
-    return RegisterPendingResponse(registration_id=ticket)
+    return OperationResponse(
+        status=OperationStatus.PENDING,
+        message="Check your email for a verification code",
+        data=RegistrationPendingData(registration_id=ticket),
+    )
 
 
 @router.post(

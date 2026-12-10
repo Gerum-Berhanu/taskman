@@ -14,11 +14,10 @@ class UserCreateResponse(UserBase):
     detail: str = "User registered successfully"
 
 
-class RegisterPendingResponse(BaseModel):
-    """Returned after registration start; client must verify with OTP."""
+class RegistrationPendingData(BaseModel):
+    """Ticket payload for OperationResponse data after registration start."""
 
     registration_id: UUID4
-    detail: str = "Check your email for a verification code"
 
 
 class RegisterVerify(BaseModel):
