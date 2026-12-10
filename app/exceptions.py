@@ -3,11 +3,11 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.status import (
     HTTP_400_BAD_REQUEST,
-    HTTP_404_NOT_FOUND,
     HTTP_429_TOO_MANY_REQUESTS,
     HTTP_503_SERVICE_UNAVAILABLE,
 )
@@ -86,16 +86,15 @@ def register_exception_handlers(app: FastAPI) -> None:
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
         errors = exc.errors()
-        if errors:
-            err = errors[0]
-            msg = err.get("msg", "Invalid request")
-            loc = err.get("loc") or ()
-            detail = f"{msg} at {loc[-1]}" if loc else msg
-        else:
-            detail = "Invalid request"
+        default_detail = "Invalid request"
+        log_detail = errors[0].get("msg", default_detail) if errors else default_detail
         logger.warning(
             VALIDATION_ERROR,
             actor_id=getattr(request.state, "actor_id", "-"),
-            detail=detail,
+            detail=log_detail,
+            error_count=len(errors),
         )
-        return JSONResponse(status_code=422, content={"detail": detail})
+        return JSONResponse(
+            status_code=422,
+            content={"detail": jsonable_encoder(errors)},
+        )
