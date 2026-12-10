@@ -35,6 +35,7 @@ def test_list_create_multi_and_rejects_empty_or_bare_object(
 
     empty = post_tasks(client, workspace_id, headers, [])
     assert empty.status_code == 422
+    assert isinstance(empty.json()["detail"], list)
 
     bare = client.post(
         tasks_url(workspace_id),
@@ -42,6 +43,7 @@ def test_list_create_multi_and_rejects_empty_or_bare_object(
         headers=headers,
     )
     assert bare.status_code == 422
+    assert isinstance(bare.json()["detail"], list)
 
 def test_list_create_over_max_rejected(client: TestClient) -> None:
     """When POST /workspaces/{workspace_id}/tasks receives 51 items.

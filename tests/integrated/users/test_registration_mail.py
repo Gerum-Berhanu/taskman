@@ -22,7 +22,7 @@ def test_register_schedules_welcome_email(client: TestClient, monkeypatch: pytes
     pending = start_register(client, email="welcome@example.com")
     response = client.post(
         "/auth/register/verify",
-        json={"registration_id": pending["registration_id"], "otp": FIXED_OTP},
+        json={"registration_id": pending["data"]["registration_id"], "otp": FIXED_OTP},
     )
 
     assert response.status_code == 201, response.text
@@ -51,11 +51,14 @@ def test_register_succeeds_when_smtp_fails(
     ):
         response = client.post(
             "/auth/register/verify",
-            json={"registration_id": pending["registration_id"], "otp": FIXED_OTP},
+            json={"registration_id": pending["data"]["registration_id"], "otp": FIXED_OTP},
         )
 
     assert response.status_code == 201, response.text
-    assert response.json()["email"] == "still-created@example.com"
+    body = response.json()
+    assert body["status"] == "completed"
+    assert body["message"]
+    assert body["data"]["email"] == "still-created@example.com"
 
 def test_send_welcome_email_loads_template_and_returns_subject(
     monkeypatch: pytest.MonkeyPatch,

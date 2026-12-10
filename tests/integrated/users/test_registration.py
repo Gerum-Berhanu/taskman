@@ -18,7 +18,8 @@ def test_register_and_reject_duplicate_email(client: TestClient) -> None:
 
     assert UUID(user["id"])
     assert user["email"] == "alice@example.com"
-    assert user["detail"] == "User registered successfully"
+    assert "is_active" in user
+    assert "created_at" in user
 
     duplicate = client.post(
         "/auth/register",
@@ -33,8 +34,9 @@ def test_start_registration_returns_202_ticket(client: TestClient) -> None:
     Then 202 returns a registration ID and prompts for the emailed verification code."""
     body = start_register(client, email="otp-start@example.com")
 
-    assert body["detail"] == "Check your email for a verification code"
-    assert body["registration_id"]
+    assert body["status"] == "pending"
+    assert body["message"] == "Check your email for a verification code"
+    assert body["data"]["registration_id"]
 
 def test_verify_registration_creates_user_and_allows_login(client: TestClient) -> None:
     """When POST /auth/register/verify receives the correct OTP.
@@ -42,7 +44,6 @@ def test_verify_registration_creates_user_and_allows_login(client: TestClient) -
     user = register(client, email="otp-ok@example.com")
 
     assert user["email"] == "otp-ok@example.com"
-    assert user["detail"] == "User registered successfully"
     assert login(client, email="otp-ok@example.com")
 
 def test_verify_rejects_bad_otp(client: TestClient) -> None:
@@ -57,7 +58,7 @@ def test_verify_rejects_bad_otp(client: TestClient) -> None:
         response = client.post(
             "/auth/register/verify",
             json={
-                "registration_id": pending["registration_id"],
+                "registration_id": pending["data"]["registration_id"],
                 "otp": "000000",
             },
         )
@@ -104,7 +105,7 @@ def test_attempts_exceeded_clears_ticket(client: TestClient) -> None:
     """When POST /auth/register/verify exceeds the ticket's wrong-OTP attempt limit.
     Then 400 Registration attempts exceeded is returned after prior invalid-code responses."""
     pending = start_register(client, email="otp-cap@example.com")
-    registration_id = pending["registration_id"]
+    registration_id = pending["data"]["registration_id"]
     max_attempts = settings.registration_otp_max_attempts
 
     for _ in range(max_attempts):
@@ -149,7 +150,7 @@ def test_verify_redis_failure_is_503(
     response = client.post(
         "/auth/register/verify",
         json={
-            "registration_id": pending["registration_id"],
+            "registration_id": pending["data"]["registration_id"],
             "otp": FIXED_OTP,
         },
     )
@@ -199,13 +200,16 @@ def test_verify_welcome_broker_failure_still_201(
         response = client.post(
             "/auth/register/verify",
             json={
-                "registration_id": pending["registration_id"],
+                "registration_id": pending["data"]["registration_id"],
                 "otp": FIXED_OTP,
             },
         )
 
     assert response.status_code == 201, response.text
-    assert response.json()["detail"] == "User registered successfully"
+    body = response.json()
+    assert body["status"] == "completed"
+    assert body["message"] == "User registered successfully"
+    assert body["data"]["email"] == "otp-welcome-broker@example.com"
     assert any("after_commit_failed" in record.message for record in caplog.records)
 
 def test_register_allows_any_domain_when_allowlist_empty(
@@ -231,7 +235,10 @@ def test_register_allows_any_domain_when_allowlist_empty(
         )
 
     assert response.status_code == 202, response.text
-    assert response.json()["registration_id"] == str(registration_id)
+    body = response.json()
+    assert body["status"] == "pending"
+    assert body["message"]
+    assert body["data"]["registration_id"] == str(registration_id)
     create_pending.assert_awaited_once()
 
 def test_register_allows_domain_on_allowlist(
@@ -257,7 +264,10 @@ def test_register_allows_domain_on_allowlist(
         )
 
     assert response.status_code == 202, response.text
-    assert response.json()["registration_id"] == str(registration_id)
+    body = response.json()
+    assert body["status"] == "pending"
+    assert body["message"]
+    assert body["data"]["registration_id"] == str(registration_id)
     create_pending.assert_awaited_once()
 
 def test_register_rejects_domain_outside_allowlist(

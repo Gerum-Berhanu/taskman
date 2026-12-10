@@ -17,7 +17,7 @@ def start_register(
     email: str = "alice@example.com",
     password: str = PASSWORD,
 ) -> dict:
-    """POST /auth/register -> 202 pending ticket (OTP generation patched)."""
+    """POST /auth/register -> 202 OperationResponse pending (OTP generation patched)."""
     with (
         patch("app.users.service.generate_registration_otp", return_value=FIXED_OTP),
         patch(
@@ -31,7 +31,9 @@ def start_register(
         )
     assert response.status_code == 202, response.text
     body = response.json()
-    assert "registration_id" in body
+    assert body["status"] == "pending"
+    assert isinstance(body.get("message"), str) and body["message"]
+    assert body.get("data") and "registration_id" in body["data"]
     return body
 
 def verify_register(
@@ -39,7 +41,7 @@ def verify_register(
     registration_id: str,
     otp: str = FIXED_OTP,
 ) -> dict:
-    """POST /auth/register/verify -> 201 user (welcome mail patched)."""
+    """POST /auth/register/verify -> 201 OperationResponse completed (welcome mail patched)."""
     with patch(
         "app.users.jobs.send_welcome_email",
         return_value="Welcome to Taskman",
@@ -49,12 +51,17 @@ def verify_register(
             json={"registration_id": registration_id, "otp": otp},
         )
     assert response.status_code == 201, response.text
-    return response.json()
+    body = response.json()
+    assert body["status"] == "completed"
+    assert isinstance(body.get("message"), str) and body["message"]
+    assert body.get("data") and "id" in body["data"] and "email" in body["data"]
+    return body
 
 def register(client: TestClient, email: str = "alice@example.com") -> dict:
-    """Full OTP registration for older tests that expect a created user."""
+    """Full OTP registration; returns UserRead fields from OperationResponse.data."""
     pending = start_register(client, email=email)
-    return verify_register(client, pending["registration_id"])
+    verified = verify_register(client, pending["data"]["registration_id"])
+    return verified["data"]
 
 def login(client: TestClient, email: str = "alice@example.com") -> dict[str, str]:
     response = client.post(

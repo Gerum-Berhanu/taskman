@@ -113,7 +113,10 @@ def test_export_viewer_accepted_and_schedules_worker(
     response = client.post(export_url(workspace_id), headers=viewer_headers)
 
     assert response.status_code == 202
-    assert response.content == b""
+    body = response.json()
+    assert body["status"] == "accepted"
+    assert isinstance(body.get("message"), str) and body["message"]
+    assert body.get("data") is None
     assert len(scheduled) == 1
     assert scheduled[0][0] == workspace_id
     assert scheduled[0][1] == "viewer@example.com"

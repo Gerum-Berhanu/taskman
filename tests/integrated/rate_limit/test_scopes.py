@@ -238,6 +238,9 @@ def test_domain_export_separate_from_domain_write(
         headers=headers,
     )
     assert first.status_code == 202, first.text
+    first_body = first.json()
+    assert first_body["status"] == "accepted"
+    assert isinstance(first_body.get("message"), str) and first_body["message"]
 
     blocked_export = client.post(
         f"/workspaces/{workspace['id']}/tasks/export",
