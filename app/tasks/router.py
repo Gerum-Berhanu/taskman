@@ -1,6 +1,6 @@
 """Tasks HTTP endpoints."""
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends
 from pydantic import UUID4
 from starlette.status import HTTP_201_CREATED, HTTP_202_ACCEPTED, HTTP_204_NO_CONTENT
 
@@ -11,6 +11,7 @@ from app.rate_limit.dependencies import (
     DomainReadLimit,
     DomainWriteLimit,
 )
+from app.schemas import OperationResponse, OperationStatus
 from app.tasks import service as tasks_service
 from app.tasks.schemas import (
     TaskCreateBatch,
@@ -60,19 +61,22 @@ async def get_task_summary(
 @router.post(
     "/export",
     status_code=HTTP_202_ACCEPTED,
-    response_class=Response,
+    response_model=OperationResponse[None],
     dependencies=[DomainExportLimit, Depends(RequireRole(VIEWER))],
 )
 async def export_tasks(
     workspace_id: UUID4,
     uow: UowDep,
     current_user: CurrentUserDep,
-) -> Response:
+) -> OperationResponse[None]:
     await tasks_service.export(
         uow, workspace_id,
         to_email=current_user.email,
     )
-    return Response(status_code=HTTP_202_ACCEPTED)
+    return OperationResponse[None](
+        status=OperationStatus.ACCEPTED,
+        message="Export started; you will receive an email when ready"
+    )
 
 
 @router.get(
