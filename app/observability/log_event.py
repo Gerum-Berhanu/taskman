@@ -1,7 +1,6 @@
 """Structured app log helper: text line + event/fields for JSON."""
 
 from collections.abc import Callable
-from functools import partial
 import logging
 from typing import Protocol
 
@@ -28,40 +27,6 @@ def _format_text(event: str, fields: dict[str, object]) -> str:
     return " ".join(parts)
 
 
-def _emit_event(
-    logger: logging.Logger,
-    level: int,
-    event: str,
-    fields: dict[str, object],
-    *,
-    exc_info: bool = False,
-) -> None:
-    logger.log(
-        level,
-        _format_text(event, fields),
-        exc_info=exc_info,
-        extra={"event": event, "fields": fields},
-    )
-
-
-def log_event(
-    logger: logging.Logger,
-    level: int,
-    event: str,
-    *,
-    after_commit: SupportsAfterCommit | None = None,
-    exc_info: bool = False,
-    **fields: object,
-) -> None:
-    """Log event now, or queue on after_commit until a successful UoW commit."""
-    if after_commit is not None:
-        after_commit.after_commit(
-            partial(_emit_event, logger, level, event, fields, exc_info=exc_info)
-        )
-        return
-    _emit_event(logger, level, event, fields, exc_info=exc_info)
-
-
 class EventLogger:
     """Bound logger that emits catalog events without repeating logger/level args."""
 
@@ -77,13 +42,22 @@ class EventLogger:
         exc_info: bool = False,
         **fields: object,
     ) -> None:
-        log_event(
-            self._logger,
+        """Log event now, or queue on after_commit until a successful UoW commit."""
+        if after_commit is not None:
+            after_commit.after_commit(
+                lambda: self._logger.log(
+                    level,
+                    _format_text(event, fields),
+                    exc_info=exc_info,
+                    extra={"event": event, "fields": fields},
+                )
+            )
+            return
+        self._logger.log(
             level,
-            event,
-            after_commit=after_commit,
+            _format_text(event, fields),
             exc_info=exc_info,
-            **fields,
+            extra={"event": event, "fields": fields},
         )
 
     def debug(
