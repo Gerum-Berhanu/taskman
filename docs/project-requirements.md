@@ -82,10 +82,11 @@ The system utilizes a relational database architecture. Students must use Alembi
 
 ### **Authentication Endpoints**
 
-> **POST /auth/register**  
-  * *Request:* {"email": "user@example.com", "password": "securepassword"}  
-  * *Action:* Hash password, save user, trigger background welcome email.  
-  * *Response (201):* {"id": 1, "email": "user@example.com", "detail": "User registered successfully"}  
+> **POST /auth/register** / **POST /auth/register/verify**  
+  * *Request (start):* {"email": "user@example.com", "password": "securepassword"}  
+  * *Action:* OTP ticket then verify creates the user; welcome email after commit. See [registration-otp.md](registration-otp.md) and [api-responses.md](api-responses.md).  
+  * *Response (start 202):* `OperationResponse` with `status=pending` and `data.registration_id`  
+  * *Response (verify 201):* `OperationResponse` with `status=completed` and `data` as `UserRead`  
 
 > **POST /auth/login**  
   * *Request:* `{"email": "user@example.com", "password": "securepassword"}`  
@@ -123,7 +124,7 @@ The system utilizes a relational database architecture. Students must use Alembi
   * *Action:* Aggregates task statuses for a workspace. Results are cached in Redis for 5 minutes.  
 
 > **POST /workspaces/{workspace_id}/tasks/export**  
-  * *Action:* Instant 202 Accepted. Triggers a Background Task to generate a CSV of the workspace tasks and email it to the requester.
+  * *Action:* Instant **202** `OperationResponse` (`accepted`). Enqueues a Celery job to generate a CSV of the workspace tasks and email it to the requester.
 
 ## **5. Curriculum Feature Mapping (The "How-To")**
 

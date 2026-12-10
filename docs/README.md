@@ -2,6 +2,7 @@
 
 | File | Purpose |
 |------|---------|
+| [api-responses.md](api-responses.md) | HTTP response categories (resources, operations, dual error shapes) |
 | [auth-cookies.md](auth-cookies.md) | Access Bearer + HttpOnly refresh/device cookies; session purge via Beat |
 | [caching.md](caching.md) | Task summary Redis cache (TTL, keys, fail-open, invalidation) |
 | [commit-messages.md](commit-messages.md) | How we write git commits |
@@ -22,6 +23,8 @@
 | `app/core/` | Shared primitives (config, time, request context) |
 | `app/observability/` | Logging setup, `log_event`, event tag modules (`events/`) |
 | `app/exceptions.py` | Shared error base + FastAPI JSON error handlers |
+| `app/schemas.py` | Shared API envelopes (`OperationResponse`, `OperationStatus`) |
+| `app/models.py` | Shared ORM base |
 | `app/middleware/` | ASGI middleware (`AccessLogMiddleware`, request id) |
 | `app/auth/`, `app/users/` | Authentication, sessions, users, and registration |
 | `app/workspaces/`, `app/workspace_members/` | Workspace routes, services, models, and RBAC |
@@ -31,4 +34,3 @@
 | `app/infrastructure/email/` | Mail orchestration + providers + templates |
 | `app/infrastructure/messaging/` | Celery app and Beat schedule |
 | `app/infrastructure/redis/` | Redis clients, operations, and Lua scripts |
-| `app/models.py` | Shared ORM base |

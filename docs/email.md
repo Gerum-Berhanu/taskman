@@ -68,12 +68,12 @@ After a successful `POST /auth/register/verify` commit, Taskman enqueues a welco
 
 ## Task export email
 
-A workspace **viewer** (or higher) calls `POST /workspaces/{workspace_id}/tasks/export`. On successful publish the API responds with **202 Accepted** and **no response body**. If `.delay` cannot publish (broker down), the API returns **503** (`Service temporarily unavailable`) instead of **202**. Heavy work runs on a Celery worker only after a successful enqueue.
+A workspace **viewer** (or higher) calls `POST /workspaces/{workspace_id}/tasks/export`. On successful publish the API responds with **202 Accepted** and an `OperationResponse` body (`status=accepted`, required `message`, `data=null`). See [api-responses.md](api-responses.md). If `.delay` cannot publish (broker down), the API returns **503** (`Service temporarily unavailable`) instead of **202**. Heavy work runs on a Celery worker only after a successful enqueue.
 
 ### Flow
 
 1. `tasks.service.export` calls `export_workspace_tasks.delay(...)` with the requester's email and `actor_id` from request context (stringify `workspace_id` for the broker). Broker/publish errors map to `ServiceUnavailableError`.
-2. On publish ack, the HTTP response is **202**; the worker has not necessarily finished.
+2. On publish ack, the HTTP response is **202** + operation envelope; the worker has not necessarily finished.
 3. The worker runs `run_tasks_export`, which opens its **own** async session + `UnitOfWork` (never the request-scoped UoW), loads all tasks in the workspace, builds CSV via `tasks_to_csv`, then calls `send_tasks_export_email` inside `asyncio.to_thread` so the sync mailer stays off the event loop.
 4. On success the worker logs `task_export_sent`. Any load/CSV/worker failure after a successful publish logs `task_export_failed` with traceback; the client already got **202** (worker fail-soft).
 
@@ -109,7 +109,7 @@ Transport behavior (`EMAIL_ENABLED`, `email_sent`, `email_send_failed`, `email_s
 | `app/infrastructure/messaging/celery_app.py` | Celery app and Beat schedule |
 | `app/users/service.py` | OTP `.delay`; welcome `.delay` in `after_commit` |
 | `app/tasks/service.py` | Export `.delay` |
-| `app/tasks/router.py` | `POST .../tasks/export` -> 202 |
+| `app/tasks/router.py` | `POST .../tasks/export` -> 202 `OperationResponse` (`accepted`) |
 
 ## Env
 

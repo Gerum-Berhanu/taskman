@@ -1,12 +1,12 @@
 # Email OTP registration
 
-Registration is a **two-step ticket flow**. `POST /auth/register` no longer creates a user; it mints a short-lived Redis ticket, emails a one-time code, and returns **202** with `registration_id`. `POST /auth/register/verify` checks the OTP, creates the user, and returns **201**.
+Registration is a **two-step ticket flow**. `POST /auth/register` no longer creates a user; it mints a short-lived Redis ticket, emails a one-time code, and returns **202** `OperationResponse` (`pending`) with ticket `data`. `POST /auth/register/verify` checks the OTP, creates the user, and returns **201** `OperationResponse` (`completed`) with `UserRead` in `data`. Envelope shapes: [api-responses.md](api-responses.md).
 
 ## Breaking change
 
 | Before | After |
 |--------|--------|
-| `POST /auth/register` → **201** + user | `POST /auth/register` → **202** + `registration_id` |
+| `POST /auth/register` → **201** + user | `POST /auth/register` → **202** + `OperationResponse` (`pending`, ticket in `data`) |
 | User row on register | User row only after successful verify |
 
 Clients must call `/auth/register/verify` with `{ "registration_id", "otp" }` before login.
@@ -19,7 +19,7 @@ Body: `{ "email", "password" }` (same as before).
 
 | Status | When |
 |--------|------|
-| **202** | Ticket created; body `RegisterPendingResponse` (`registration_id`, detail) |
+| **202** | Ticket created; body `OperationResponse[RegistrationPendingData]` (`status=pending`, required `message`, `data.registration_id`) |
 | **400** | Email domain not in `ALLOWED_EMAIL_DOMAINS` when that list is non-empty |
 | **409** | Email already registered |
 | **503** | Registration Redis unavailable, or OTP `.delay` cannot publish (`Service temporarily unavailable`) |
@@ -35,7 +35,7 @@ Body: `{ "registration_id": "<uuid>", "otp": "<digits>" }` (`otp` length = `REGI
 
 | Status | When |
 |--------|------|
-| **201** | User created; body `UserCreateResponse` (welcome enqueue is best-effort; broker failure does not change status) |
+| **201** | User created; body `OperationResponse[UserRead]` (`status=completed`, required `message`, `data` = user). Welcome enqueue is best-effort; broker failure does not change status |
 | **400** | Unknown/expired ticket, bad OTP, or attempts exhausted |
 | **409** | Email taken on create race (ticket cleared) |
 | **503** | Registration Redis unavailable (`Service temporarily unavailable`) |
@@ -70,9 +70,9 @@ Also needs `REDIS_REGISTRATION_URL` (and the other Redis URLs for limits/cache) 
 ## Local Mailpit walkthrough
 
 1. Start Mailpit and Redis; set SMTP as in [email.md](email.md#local-mailpit) (`EMAIL_ENABLED=true`, `EMAIL_PROVIDER=smtp`).
-2. `POST /auth/register` with a new email → **202** + `registration_id`.
+2. `POST /auth/register` with a new email → **202** + `data.registration_id`.
 3. Open http://localhost:8025 - subject like `Your Taskman verification code`; copy the digits.
-4. `POST /auth/register/verify` with that `registration_id` and OTP → **201**.
+4. `POST /auth/register/verify` with that `registration_id` and OTP → **201** + user in `data`.
 5. `POST /auth/login` with JSON `{"email", "password"}` → **200**.
 6. Wrong OTP → **400** (`Invalid or expired registration code`); after the attempt cap, next verify → **400** (`Registration attempts exceeded`).
 

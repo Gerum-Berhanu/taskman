@@ -39,7 +39,7 @@ App events share one call shape: `logger.info(event, *, after_commit=None, exc_i
 **Text** (`LOG_AS_JSON=false`): envelope then `event key=value ...`. Values for `detail` / `subject` are `repr`'d (may contain spaces). Tag-only events are just the event string.
 
 ```text
-2026-01-01 12:00:00Z | WARNING | http | app.exceptions | req-1 | validation_error actor_id=- detail='Field required at email'
+2026-01-01 12:00:00Z | WARNING | http | app.exceptions | req-1 | validation_error actor_id=- detail='Field required' error_count=1
 ```
 
 **JSON** (`LOG_AS_JSON=true`): same envelope keys as top-level fields, plus `event` (catalog tag) and `fields` (attr object; `{}` if tag-only). No top-level rendered `message` for app events: do not nest attrs under a `message` object. Third-party / non-catalog logs (no `event` on the record) keep a `message` string. When a traceback is attached, JSON also has `exception`.
@@ -52,7 +52,7 @@ App events share one call shape: `logger.info(event, *, after_commit=None, exc_i
   "logger": "app.exceptions",
   "request_id": "req-1",
   "event": "validation_error",
-  "fields": {"actor_id": "-", "detail": "Field required at email"}
+  "fields": {"actor_id": "-", "detail": "Field required", "error_count": 1}
 }
 ```
 
@@ -95,7 +95,7 @@ Access log: `AccessLogMiddleware` (`app/middleware/access_log.py`). App/validati
 | `rate_limit_exceeded` | `WARNING` | Redis limiter blocked (429) | `scope`, plus `ip` or `user_id` |
 | `rate_limit_backend_error` | `ERROR` + tb | Limiter backend failed; request gets **503** (fail-closed) | `scope`, plus `ip` or `user_id` |
 | `app_error` | `WARNING` if 4xx else `ERROR` | Handled `AppError` | `actor_id`, `detail` |
-| `validation_error` | `WARNING` | FastAPI/Pydantic `RequestValidationError` (422); client gets first error only as `"<msg> at <field>"` | `actor_id`, `detail` |
+| `validation_error` | `WARNING` | FastAPI/Pydantic `RequestValidationError` (422); client gets FastAPI list `detail`; log uses first error `msg` plus count | `actor_id`, `detail`, `error_count` |
 | `unhandled_error` | `ERROR` + tb | Bare `Exception` (500 path) | `actor_id`, `detail` |
 
 Login/refresh failures surface as `app_error`, not service tags.
