@@ -43,7 +43,7 @@ app.include_router(workspaces.router)
 app.include_router(tasks.router)
 
 
-@app.get("/health")
+@app.get("/health", tags=["health"])
 async def health(session: SessionDep) -> dict[str, str]:
     try:
         await session.exec(select(1))
