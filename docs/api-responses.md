@@ -75,3 +75,19 @@ class AccessTokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
 ```
+
+---
+
+### 4. Datetime / UTC
+
+All public request and response datetime fields are timezone-aware UTC.
+
+* Clients must send RFC 3339 datetimes with an offset (`Z` preferred), e.g. `2026-06-01T12:00:00Z` or `2026-06-01T15:00:00+03:00`.
+* Naive datetimes (no offset) are rejected with **422**.
+* The server accepts any offset and normalizes to UTC (`+00:00` / `Z`) via `UtcDatetime` in `app/core/timeutils.py` (ORM columns use the related `UTCDateTime` type).
+
+---
+
+### 5. Field descriptions in OpenAPI
+
+Describe a schema field only when the name and type leave real ambiguity (format, side effects, omit vs null, workflow meaning). Do not restate obvious identifiers. Field-level copy lives on the Pydantic models / OpenAPI schema; this doc stays the home for shared response and wire conventions.
