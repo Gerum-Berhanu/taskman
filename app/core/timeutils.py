@@ -1,7 +1,9 @@
 """UTC datetime helpers and a SQLAlchemy UTC column type."""
 
 from datetime import datetime, timezone
+from typing import Annotated
 
+from pydantic import AfterValidator, AwareDatetime
 from sqlalchemy import DateTime
 from sqlalchemy.types import TypeDecorator
 
@@ -16,6 +18,10 @@ def ensure_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc)
+
+
+# Wire/API datetimes: reject naive, then normalize any offset to UTC.
+UtcDatetime = Annotated[AwareDatetime, AfterValidator(ensure_utc)]
 
 
 class UTCDateTime(TypeDecorator):

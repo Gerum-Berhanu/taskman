@@ -1,7 +1,7 @@
-from datetime import datetime
 from pydantic import UUID4, BaseModel, Field
 
 from app.core.config import settings
+from app.core.timeutils import UtcDatetime
 from app.users.schemas import UserBase
 
 
@@ -36,7 +36,7 @@ class ClientSessionRead(BaseModel):
     device_id: UUID4
     user_agent: str | None
     ip_address: str | None
-    created_at: datetime
-    rotated_at: datetime | None
-    expires_at: datetime
+    created_at: UtcDatetime
+    rotated_at: UtcDatetime | None
+    expires_at: UtcDatetime
     is_current: bool = False

@@ -1,6 +1,6 @@
-from datetime import datetime
-
 from pydantic import UUID4, BaseModel, Field
+
+from app.core.timeutils import UtcDatetime
 
 
 class WorkspaceBase(BaseModel):
@@ -13,4 +13,4 @@ class WorkspaceCreate(WorkspaceBase):
 
 class WorkspaceRead(WorkspaceBase):
     id: UUID4
-    created_at: datetime
+    created_at: UtcDatetime

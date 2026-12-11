@@ -1,8 +1,8 @@
 """Pydantic request and response schemas for users."""
 
-from datetime import datetime
-
 from pydantic import UUID4, BaseModel, EmailStr, Field
+
+from app.core.timeutils import UtcDatetime
 
 
 class UserBase(BaseModel):
@@ -16,4 +16,4 @@ class UserCreate(UserBase):
 class UserRead(UserBase):
     id: UUID4
     is_active: bool
-    created_at: datetime
+    created_at: UtcDatetime
