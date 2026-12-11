@@ -274,7 +274,7 @@ def test_register_rejects_domain_outside_allowlist(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """When POST /auth/register uses a domain outside the configured allowlist.
-    Then 400 Email domain is not allowed and no pending ticket is created."""
+    Then 422 validation fails and no pending ticket is created."""
     monkeypatch.setattr(settings, "allowed_email_domains", frozenset({"gmail.com"}))
 
     with patch(
@@ -285,6 +285,8 @@ def test_register_rejects_domain_outside_allowlist(
             json={"email": "user@yahoo.com", "password": PASSWORD},
         )
 
-    assert response.status_code == 400, response.text
-    assert response.json()["detail"] == "Email domain is not allowed"
+    assert response.status_code == 422, response.text
+    detail = response.json()["detail"]
+    assert isinstance(detail, list)
+    assert any("Email domain is not allowed" in err.get("msg", "") for err in detail)
     create_pending.assert_not_awaited()

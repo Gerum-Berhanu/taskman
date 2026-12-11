@@ -6,7 +6,6 @@ from celery.exceptions import OperationalError
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
-from app.core.config import settings
 from app.auth.schemas import RegisterVerify
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.redis.errors import REDIS_DATA_ERRORS
@@ -29,6 +28,7 @@ from app.users.utils import (
     generate_registration_otp,
     get_password_hash,
     hash_registration_otp,
+    is_email_domain_allowed,
     verify_registration_otp,
 )
 from app.exceptions import ServiceUnavailableError
@@ -59,8 +59,7 @@ async def set_is_active(
 
 
 def _assert_email_domain_allowed(email: str) -> None:
-    allowed = settings.allowed_email_domains
-    if allowed and email.rsplit("@", 1)[-1].casefold() not in allowed:
+    if not is_email_domain_allowed(email):
         raise InvalidEmailDomainError
 
 

@@ -20,12 +20,38 @@ Body: `{ "email", "password" }` (same as before).
 | Status | When |
 |--------|------|
 | **202** | Ticket created; body `OperationResponse[RegistrationPendingData]` (`status=pending`, required `message`, `data.registration_id`) |
-| **400** | Email domain not in `ALLOWED_EMAIL_DOMAINS` when that list is non-empty |
+| **422** | Email domain not in `ALLOWED_EMAIL_DOMAINS` when that list is non-empty (Pydantic on `UserCreate`; validation `detail` array) |
 | **409** | Email already registered |
 | **503** | Registration Redis unavailable, or OTP `.delay` cannot publish (`Service temporarily unavailable`) |
 | **429** | `auth.register` rate limit |
 
-Domain allowlist runs in `start_registration` only (before Redis / Celery). Verify uses the ticket email as-is and does not re-check the domain.
+Domain allowlist is checked on `UserCreate` (HTTP → **422**) and again in `start_registration` via `_assert_email_domain_allowed` (**400** `InvalidEmailDomainError`) for non-HTTP callers. Verify uses the ticket email as-is and does not re-check the domain.
+
+Also update playbook extras? Skip.
+
+Update Extras in playbook - user didn't ask.
+
+Suggested commits - maybe two: feat/fix for dual validation + docs.
+
+Actually this is a behavior change for HTTP (400 → 422), so:
+```
+feat: validate signup email domains on UserCreate
+docs: note registration allowlist returns 422 over HTTP
+```
+Or one commit. Prefer one focused or two. The code + test + docs together tell one story.
+
+```
+feat: validate signup email domain on UserCreate and keep service assert
+```
+
+docs change is part of it - could be one feat that includes docs, or docs separate. commit-messages: feat for user-facing. docs for docs only. Split:
+
+1. feat: validate signup email domains in UserCreate schema
+2. docs: document registration allowlist as 422 over HTTP
+
+Or single feat with docs included is common for small API contract updates.
+
+I'll suggest two or one - one is fine for this small change.
 
 No `users` row yet. OTP mail is enqueued on Celery after the ticket is written (see [email.md](email.md#background-jobs-celery--rabbitmq)). If publish fails, the ticket is **not** cleared; TTL expires the orphan.
 

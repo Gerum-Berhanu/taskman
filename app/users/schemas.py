@@ -2,10 +2,11 @@
 
 from typing import Any
 
-from pydantic import UUID4, BaseModel, EmailStr, Field
+from pydantic import UUID4, BaseModel, EmailStr, Field, field_validator
 
 from app.core.config import settings
 from app.core.timeutils import UtcDatetime
+from app.users.utils import is_email_domain_allowed
 
 
 _SIGNUP_EMAIL_DESCRIPTION = (
@@ -35,6 +36,13 @@ class UserCreate(UserBase):
         json_schema_extra=_user_create_email_json_schema,
     )
     password: str = Field(min_length=8)
+
+    @field_validator("email")
+    @classmethod
+    def email_domain_must_be_allowed(cls, value: EmailStr) -> EmailStr:
+        if not is_email_domain_allowed(value):
+            raise ValueError("Email domain is not allowed")
+        return value
 
 
 class UserRead(UserBase):

@@ -37,3 +37,11 @@ def hash_registration_otp(otp: str) -> str:
 def verify_registration_otp(plain: str, otp_hash: str) -> bool:
     """Return whether an OTP matches its stored digest."""
     return hmac.compare_digest(hash_registration_otp(plain), otp_hash)
+
+
+def is_email_domain_allowed(email: str) -> bool:
+    """Return True when the email domain is allowed (or allowlist is empty)."""
+    allowed = settings.allowed_email_domains
+    if not allowed:
+        return True
+    return email.rsplit("@", 1)[-1].casefold() in allowed
