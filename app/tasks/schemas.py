@@ -15,11 +15,19 @@ class TaskStatus(str, Enum):
     completed = "completed"
 
 
+_ASSIGNEE_DESCRIPTION = (
+    "Must be a workspace member when set; null means unassigned"
+)
+
+
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=5000)
     due_date: UtcDatetime | None = None
-    assigned_user_id: UUID4 | None = None
+    assigned_user_id: UUID4 | None = Field(
+        default=None,
+        description=_ASSIGNEE_DESCRIPTION,
+    )
 
 
 TaskCreateBatch = Annotated[
@@ -57,7 +65,10 @@ class TaskUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=5000)
     status: TaskStatus | None = None
     due_date: UtcDatetime | None = None
-    assigned_user_id: UUID4 | None = None
+    assigned_user_id: UUID4 | None = Field(
+        default=None,
+        description=_ASSIGNEE_DESCRIPTION,
+    )
 
     @field_validator("title", "status")
     @classmethod

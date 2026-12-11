@@ -15,5 +15,10 @@ class UserCreate(UserBase):
 
 class UserRead(UserBase):
     id: UUID4
-    is_active: bool
+    is_active: bool = Field(
+        description=(
+            "Account enabled for authentication; inactive users cannot "
+            "log in or refresh"
+        ),
+    )
     created_at: UtcDatetime

@@ -21,6 +21,8 @@ class RegisterVerify(BaseModel):
         min_length=settings.registration_otp_length,
         max_length=settings.registration_otp_length,
         pattern=rf"^\d{{{settings.registration_otp_length}}}$",
+        description="Digits-only registration verification code",
+        examples=["1" * settings.registration_otp_length],
     )
 
 
@@ -37,6 +39,11 @@ class ClientSessionRead(BaseModel):
     user_agent: str | None
     ip_address: str | None
     created_at: UtcDatetime
-    rotated_at: UtcDatetime | None
+    rotated_at: UtcDatetime | None = Field(
+        description="Last refresh-token rotation; null if never rotated",
+    )
     expires_at: UtcDatetime
-    is_current: bool = False
+    is_current: bool = Field(
+        default=False,
+        description="True when this session matches the caller's device cookie",
+    )
