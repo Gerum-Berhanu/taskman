@@ -3,7 +3,7 @@
 from enum import Enum
 from typing import Annotated
 
-from pydantic import UUID4, BaseModel, Field
+from pydantic import UUID4, BaseModel, Field, field_validator
 
 from app.core.config import settings
 from app.core.timeutils import UtcDatetime
@@ -47,11 +47,26 @@ class TaskRead(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    """Partial task update.
+
+    Omitted fields stay unchanged. Explicit null clears description, due_date,
+    and assigned_user_id. title and status reject null (omit instead).
+    """
+
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=5000)
     status: TaskStatus | None = None
     due_date: UtcDatetime | None = None
     assigned_user_id: UUID4 | None = None
+
+    @field_validator("title", "status")
+    @classmethod
+    def reject_null_for_required_columns(cls, value: object) -> object:
+        if value is None:
+            raise ValueError(
+                "null is not allowed; omit the field to leave it unchanged"
+            )
+        return value
 
 
 class TaskSummaryRead(BaseModel):
