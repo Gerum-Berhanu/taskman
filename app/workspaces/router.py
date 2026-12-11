@@ -35,6 +35,7 @@ async def create_workspace(
     current_user: CurrentUserDep,
     uow: UowDep,
 ) -> WorkspaceRead:
+    """Create a workspace and make the caller owner."""
     return await workspaces_service.create(uow, payload, current_user.id)
 
 
@@ -60,4 +61,5 @@ async def add_workspace_member(
     payload: WorkspaceMemberCreate,
     uow: UowDep,
 ) -> WorkspaceMemberRead:
+    """Owner-only: add a member with the given role."""
     return await members_service.create(uow, workspace_id, payload)

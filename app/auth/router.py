@@ -48,6 +48,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 async def start_registration(
     payload: UserCreate, uow: UowDep
 ) -> OperationResponse[RegistrationPendingData]:
+    """Start signup: email an OTP and return 202 with a pending registration ticket."""
     ticket = await users_service.start_registration(uow, payload)
     return OperationResponse(
         status=OperationStatus.PENDING,
@@ -65,6 +66,7 @@ async def start_registration(
 async def complete_registration(
     payload: RegisterVerify, uow: UowDep
 ) -> OperationResponse[UserRead]:
+    """Complete signup with registration_id + OTP; returns 201 with the created user."""
     user = await users_service.complete_registration(uow, payload)
     return OperationResponse(
         status=OperationStatus.COMPLETED,
@@ -85,6 +87,7 @@ async def login_user(
     response: Response,
     device_id: DeviceIdCookie = None,
 ) -> AccessTokenResponse:
+    """Issue an access token in the body and set HttpOnly refresh + device cookies."""
     access, refresh, device = await auth_service.login(
         uow,
         payload.email,
@@ -108,6 +111,7 @@ async def refresh_token(
     uow: UowDep,
     refresh_token: RefreshTokenCookie = None,
 ) -> AccessTokenResponse:
+    """Rotate the refresh cookie and return a new access token."""
     if not refresh_token:
         raise InvalidTokenError
     access, new_refresh = await auth_service.refresh(uow, refresh_token)
@@ -125,6 +129,7 @@ async def logout_user(
     uow: UowDep,
     refresh_token: RefreshTokenCookie = None,
 ) -> None:
+    """Revoke the current refresh session and clear the refresh cookie."""
     if not refresh_token:
         raise InvalidTokenError
     await auth_service.logout(uow, refresh_token)
@@ -141,6 +146,7 @@ async def list_sessions(
     uow: UowDep,
     device_id: DeviceIdCookie = None,
 ) -> list[ClientSessionRead]:
+    """List sessions for the current user; is_current needs the device cookie."""
     return await auth_service.list_sessions(uow, current_user.id, device_id)
 
 

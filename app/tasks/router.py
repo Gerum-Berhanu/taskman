@@ -44,6 +44,7 @@ OWNER = WorkspaceMemberRole.OWNER
 async def create_task(
     payload: TaskCreateBatch, workspace_id: UUID4, uow: UowDep
 ) -> list[TaskRead]:
+    """Bulk-create tasks (non-empty array body). Requires editor or above."""
     return await tasks_service.create(uow, payload, workspace_id)
 
 
@@ -69,6 +70,7 @@ async def export_tasks(
     uow: UowDep,
     current_user: CurrentUserDep,
 ) -> OperationResponse[None]:
+    """Start a CSV export emailed to the current user; returns 202 accepted."""
     await tasks_service.export(
         uow, workspace_id,
         to_email=current_user.email,
@@ -112,6 +114,7 @@ async def update_task(
     payload: TaskUpdate,
     uow: UowDep,
 ) -> TaskRead:
+    """Partial update (omit unchanged fields). Requires editor or above."""
     return await tasks_service.update(uow, workspace_id, task_id, payload)
 
 
@@ -125,4 +128,5 @@ async def delete_task(
     workspace_id: UUID4,
     uow: UowDep
 ) -> None:
+    """Bulk-delete tasks by id array in the body. Requires owner."""
     await tasks_service.delete(uow, workspace_id, payload)

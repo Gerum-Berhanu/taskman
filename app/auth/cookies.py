@@ -9,11 +9,25 @@ from app.core.config import AppEnv, settings
 
 
 RefreshTokenCookie = Annotated[
-    str | None, Cookie(alias=settings.refresh_token_cookie_name)
+    str | None,
+    Cookie(
+        alias=settings.refresh_token_cookie_name,
+        description=(
+            "HttpOnly refresh session token; required for refresh, logout, "
+            "and logout-all"
+        ),
+    ),
 ]
 
 DeviceIdCookie = Annotated[
-    UUID | None, Cookie(alias=settings.device_id_cookie_name)
+    UUID | None,
+    Cookie(
+        alias=settings.device_id_cookie_name,
+        description=(
+            "Stable HttpOnly device id; set on login, used for session "
+            "continuity and marking is_current"
+        ),
+    ),
 ]
 
 
