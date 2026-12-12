@@ -117,8 +117,9 @@ Also needs `REDIS_REGISTRATION_URL` and email settings from [email-and-jobs.md](
 
 ### Local Mailpit walkthrough
 
-1. Start Mailpit and Redis; set SMTP as in [email-and-jobs.md](email-and-jobs.md#local-mailpit).
-2. `POST /auth/register` → **202** + `data.registration_id`.
-3. Open http://localhost:8025; copy the OTP digits.
-4. `POST /auth/register/verify` → **201** + user in `data`.
-5. `POST /auth/login` → **200**.
+With the host stack and Mailpit running ([local-development.md](local-development.md), [email-and-jobs.md](email-and-jobs.md#local-mailpit)):
+
+1. `POST /auth/register` → **202** + `data.registration_id`.
+2. Open the Mailpit UI; copy the OTP digits.
+3. `POST /auth/register/verify` → **201** + user in `data`.
+4. `POST /auth/login` → **200**.

@@ -42,7 +42,7 @@ The API enqueues with `.delay` and does not wait for the worker (`task_ignore_re
 | Task export | `tasks.service.export` | **503** (not **202**) | `taskman.export_workspace_tasks` | `run_tasks_export` |
 | Expired sessions | Beat (`SESSION_PURGE_INTERVAL_SECONDS`) | N/A; job logs `client_sessions_purge_failed` | `taskman.purge_expired_client_sessions` | `run_purge_expired_sessions` |
 
-Local host: RabbitMQ, then worker (`--pool=solo` on Windows) and Beat in separate terminals. Compose staging/prod include `rabbitmq` + `worker` + `beat`. Manual purge: `just purge-expired-sessions`.
+How to run worker and Beat on the host: [local-development.md](local-development.md#5-celery-worker-and-beat). Compose staging/prod already include `rabbitmq` + `worker` + `beat`. Manual purge: `just purge-expired-sessions`.
 
 Registration ticket contract: [auth.md](auth.md#email-otp-registration).
 

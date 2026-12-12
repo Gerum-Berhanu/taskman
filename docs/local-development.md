@@ -14,11 +14,11 @@ You still need Postgres, Redis, and RabbitMQ reachable on the host. Installing t
 - RabbitMQ (local install or a container)
 - Optional: [Just](https://github.com/casey/just), [Mailpit](https://mailpit.axllent.org/)
 
-## 1. Clone and install
+## 1. Install
+
+From a clone of this repository:
 
 ```bash
-git clone https://github.com/Gerum-Berhanu/taskman.git
-cd taskman
 uv sync
 ```
 
@@ -41,15 +41,13 @@ Edit `env/.env.development` so infra URLs point at your local services:
 | Variable | Role |
 |----------|------|
 | `DATABASE_URL` | Async Postgres URL (`postgresql+asyncpg://USER:PASSWORD@HOST:PORT/DBNAME`) |
-| `REDIS_CACHE_URL` | Cache client (index `/0`) |
-| `REDIS_RATE_LIMIT_URL` | Rate-limit client (index `/1`) |
+| `REDIS_CACHE_URL` | Cache (index `/0`) |
+| `REDIS_RATE_LIMIT_URL` | Rate limit (index `/1`) |
 | `REDIS_REGISTRATION_URL` | Registration tickets (index `/2`) |
 | `RABBITMQ_URL` | Celery broker (`amqp://USER:PASSWORD@HOST:PORT//`) |
 | `SECRET_KEY` | JWT signing secret (change the template value) |
 
-One Redis process is enough: the three URLs typically share host and port and differ only by DB index (`/0`, `/1`, `/2`).
-
-Mailpit defaults are already in the development template (`EMAIL_PROVIDER=smtp`, `SMTP_HOST` / `SMTP_PORT` for a local catcher). Details: [email-and-jobs.md](email-and-jobs.md#local-mailpit).
+Redis URL roles and failure policies: [redis.md](redis.md). Email/SMTP knobs (including Mailpit defaults in the development template): [email-and-jobs.md](email-and-jobs.md).
 
 ## 3. Start infrastructure
 
@@ -83,7 +81,7 @@ uv run fastapi dev --port 8000
 - API docs: http://127.0.0.1:8000/docs
 - Health: http://127.0.0.1:8000/health
 
-Authorize in `/docs` with the `access_token` from `POST /auth/login`. Access is Bearer; refresh and `device_id` are cookies. See [auth.md](auth.md).
+How to authorize and use cookies: [auth.md](auth.md).
 
 ### Port already in use
 
@@ -105,24 +103,18 @@ kill -9 <pid>
 
 ## 5. Celery worker and Beat
 
-OTP mail, welcome mail, and task export need a worker. Expired session purge needs Beat (or a manual purge). Run **one** Beat per environment.
+Run these in separate terminals (exactly **one** Beat per environment). On Windows use `--pool=solo` for the worker; on Unix you may omit it.
 
 ```bash
 uv run celery -A app.infrastructure.messaging.celery_app worker --loglevel=INFO --pool=solo
 uv run celery -A app.infrastructure.messaging.celery_app beat --loglevel=INFO
 ```
 
-Use `--pool=solo` on Windows. On Unix you can omit it if the default pool works for you.
-
-Manual purge without waiting for Beat: `just purge-expired-sessions`. Job list and failure behavior: [email-and-jobs.md](email-and-jobs.md#celery--rabbitmq).
+Which jobs they run, publish failures, and manual purge: [email-and-jobs.md](email-and-jobs.md#celery--rabbitmq).
 
 ## 6. Optional: Mailpit
 
-For registration OTP, welcome, and export emails:
-
-1. Start Mailpit (UI http://localhost:8025, SMTP on the host/port in your env).
-2. Keep `EMAIL_ENABLED=true` and `EMAIL_PROVIDER=smtp` as in the development template.
-3. Walk through register → OTP → verify in [auth.md](auth.md#local-mailpit-walkthrough).
+Configure and start Mailpit per [email-and-jobs.md](email-and-jobs.md#local-mailpit), then exercise registration in [auth.md](auth.md#local-mailpit-walkthrough).
 
 ## 7. Tests
 
@@ -130,20 +122,14 @@ For registration OTP, welcome, and export emails:
 just pytest
 ```
 
-Uses `TASKMAN_ENV=test`. Rate limiting stays off unless a test opts in. You still need Redis up for tests that touch Redis-backed paths.
+Uses `TASKMAN_ENV=test`. You still need Redis up for tests that touch Redis-backed paths. Rate-limit behavior under pytest: [redis.md](redis.md).
 
 ## What must be up
 
 | Need | Without it |
 |------|------------|
 | Postgres | Migrations and most API routes fail |
-| Redis | App boots, but rate-limit and registration routes return **503**; summary cache falls through to DB ([redis.md](redis.md)) |
-| RabbitMQ + worker | Register / export publish failures → **503**; welcome enqueue fails soft ([email-and-jobs.md](email-and-jobs.md)) |
+| Redis | See [redis.md](redis.md) (rate limit / registration fail-closed; cache fail-open) |
+| RabbitMQ + worker | See [email-and-jobs.md](email-and-jobs.md#celery--rabbitmq) |
 | Beat | Expired sessions are not purged on a schedule (manual purge still works) |
 | Mailpit (or another SMTP) | OTP/welcome/export mail is not visible locally |
-
-## Related docs
-
-- [auth.md](auth.md) - cookies, sessions, OTP registration
-- [email-and-jobs.md](email-and-jobs.md) - mail transport and Celery jobs
-- [redis.md](redis.md) - rate limits and summary cache
