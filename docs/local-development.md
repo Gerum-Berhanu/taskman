@@ -81,6 +81,8 @@ uv run fastapi dev --port 8000
 - API docs: http://127.0.0.1:8000/docs
 - Health: http://127.0.0.1:8000/health
 
+Swagger UI and OpenAPI (`/docs`, `/redoc`, `/openapi.json`) are enabled only in the **development** profile. Staging, production, and test turn them off (`settings.docs_kwargs` in `app/core/config.py`).
+
 How to authorize and use cookies: [auth.md](auth.md).
 
 ### Port already in use

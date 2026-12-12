@@ -12,9 +12,7 @@ Taskman is a task management REST API built with FastAPI. It explores concepts r
   - [Prerequisites](#prerequisites)
   - [Environments](#environments)
   - [Setup](#setup)
-  - [Start the application](#start-the-application)
-  - [Verify](#verify)
-  - [Stop the application](#stop-the-application)
+  - [Run the application](#run-the-application)
 - [Documentation](#documentation)
 - [License](#license)
 
@@ -143,7 +141,7 @@ Review and configure the following files:
 - `env/.env.staging` - Staging application configuration.
 - `env/env-compose/.env.staging` - Staging infrastructure configuration used by Docker Compose.
 
-### Start the application
+### Run the application
 
 Build and start the Staging services:
 
@@ -164,14 +162,9 @@ just compose-staging
 just migrate-staging
 ```
 
-### Verify
+Once the services are running, check that the API is healthy:
 
-Once the services are running, access the interactive API documentation:
-
-- **API documentation:** http://127.0.0.1:8080/docs
 - **Health check:** http://127.0.0.1:8080/health
-
-### Stop the application
 
 Stop the Staging services when you're done:
 
