@@ -2,6 +2,22 @@
 
 Taskman is a task management REST API built with FastAPI. It explores concepts ranging from basic CRUD operations to advanced system design. Its primary purpose is to learn and explore backend engineering.
 
+## Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Environments](#environments)
+  - [Setup](#setup)
+  - [Start the application](#start-the-application)
+  - [Verify](#verify)
+  - [Stop the application](#stop-the-application)
+- [Documentation](#documentation)
+- [License](#license)
+
 ## Features
 
 - **Authentication:** JWT-based authentication with refresh-token rotation and device-aware session management.
