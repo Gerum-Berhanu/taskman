@@ -1,6 +1,6 @@
 """Hash get/set/incr helpers as a RedisClient mixin."""
 
-from collections.abc import Mapping
+from typing import Any, cast
 
 from app.infrastructure.redis.ops.protocol import RedisConn
 
@@ -9,22 +9,21 @@ class HashOpsMixin:
     async def set_hash(
         self: RedisConn,
         key: str,
-        mapping: Mapping[str, str],
+        mapping: dict[str, str],
         *,
         ttl_seconds: int,
     ) -> None:
         """Store a hash and set its TTL in seconds.
 
-        Each field is written with its own hset before expire, so the write is not
-        atomic. If expire fails, the key may remain without a TTL.
-
         Args:
             mapping: Field values must already be strings.
         """
-        client = self.get_client
-        for field, value in mapping.items():
-            await client.hset(key, field, value)
-        await client.expire(key, ttl_seconds)
+        # redis-py stubs use TypeVars on Mapping; pyright rejects dict[str, str].
+        payload = cast(Any, mapping)
+        async with self.get_client.pipeline(transaction=True) as pipe:
+            pipe.hset(key, mapping=payload)
+            pipe.expire(key, ttl_seconds)
+            await pipe.execute()
 
     async def get_hash(self: RedisConn, key: str) -> dict[str, str] | None:
         """Return all hash fields, or None when the key is missing/empty."""
