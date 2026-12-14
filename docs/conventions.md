@@ -69,6 +69,8 @@ The repository layer had grown several parallel styles, and membership lived ins
 
 ## Domain services
 
+Package layout under `app/` (domain vs shared, root modules, `internal/`) lives in [app-structure.md](app-structure.md).
+
 Each domain package owns a `service.py`. Routers and dependencies call module functions and pass the request-scoped `UnitOfWork`.
 
 - **Public** functions have no leading underscore and return domain schemas or small domain values.
