@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 from starlette.status import HTTP_201_CREATED, HTTP_202_ACCEPTED, HTTP_204_NO_CONTENT
 
-from app.auth.cookies import (
+from app.auth.internal.cookies import (
     DeviceIdCookie,
     RefreshTokenCookie,
     clear_refresh_cookie,

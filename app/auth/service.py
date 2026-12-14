@@ -18,7 +18,7 @@ from app.auth.exceptions import (
 )
 from app.auth.models import ClientSession, RefreshToken
 from app.auth.schemas import ClientSessionRead
-from app.auth.utils import generate_refresh_token, hash_refresh_token
+from app.auth.internal.refresh_tokens import generate_refresh_token, hash_refresh_token
 from app.core.config import settings
 from app.core.timeutils import ensure_utc, utcnow
 from app.infrastructure.database.unit_of_work import UnitOfWork
@@ -29,8 +29,8 @@ from app.observability.events.domain import (
 )
 from app.observability.log_event import EventLogger
 from app.users import service as users_service
+from app.users.internal.passwords import get_password_hash, verify_password
 from app.users.schemas import UserRead
-from app.users.utils import get_password_hash, verify_password
 
 
 logger = EventLogger(__name__)

@@ -18,7 +18,7 @@ from app.observability.events.domain import (
     TASK_UPDATED,
 )
 from app.observability.log_event import EventLogger
-from app.tasks.cache import (
+from app.tasks.internal.summary_cache import (
     get_cached_summary,
     invalidate_summary_cache,
     set_cached_summary,

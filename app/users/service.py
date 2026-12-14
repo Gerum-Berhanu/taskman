@@ -24,15 +24,20 @@ from app.users.jobs import (
     send_welcome_email_task,
 )
 from app.users.models import User
-from app.users.pending import clear_pending, create_pending, get_pending, incr_attempt
-from app.users.schemas import UserCreate, UserRead
-from app.users.utils import (
+from app.users.internal.email_domains import is_email_domain_allowed
+from app.users.internal.passwords import get_password_hash
+from app.users.internal.pending import (
+    clear_pending,
+    create_pending,
+    get_pending,
+    incr_attempt,
+)
+from app.users.internal.registration_otp import (
     generate_registration_otp,
-    get_password_hash,
     hash_registration_otp,
-    is_email_domain_allowed,
     verify_registration_otp,
 )
+from app.users.schemas import UserCreate, UserRead
 
 
 logger = EventLogger(__name__)

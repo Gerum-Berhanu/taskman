@@ -6,7 +6,7 @@ from pydantic import UUID4, BaseModel, EmailStr, Field, field_validator
 
 from app.core.config import settings
 from app.core.timeutils import UtcDatetime
-from app.users.utils import is_email_domain_allowed
+from app.users.internal.email_domains import is_email_domain_allowed
 
 
 _SIGNUP_EMAIL_DESCRIPTION = (

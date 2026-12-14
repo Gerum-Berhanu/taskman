@@ -13,7 +13,7 @@ from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.auth.models import ClientSession, RefreshToken
-from app.auth.utils import hash_refresh_token
+from app.auth.internal.refresh_tokens import hash_refresh_token
 from app.core.timeutils import utcnow
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.database.dependencies import get_uow
