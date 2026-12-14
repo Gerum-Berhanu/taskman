@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.auth.schemas import RegisterVerify
+from app.core.config import settings
+from app.exceptions import ServiceUnavailableError
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.redis.errors import REDIS_DATA_ERRORS
 from app.observability.events.domain import USER_REGISTERED
@@ -31,7 +33,6 @@ from app.users.utils import (
     is_email_domain_allowed,
     verify_registration_otp,
 )
-from app.exceptions import ServiceUnavailableError
 
 
 logger = EventLogger(__name__)
