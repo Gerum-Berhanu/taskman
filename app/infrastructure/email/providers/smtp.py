@@ -15,7 +15,12 @@ def send_via_smtp(
     attachment_bytes: bytes | None = None,
     attachment_mime: str = "text/csv",
 ) -> None:
-    """Send one HTML message over SMTP. Raises on transport failure."""
+    """Send one HTML message over SMTP.
+
+    Raises:
+        smtplib.SMTPException: SMTP protocol or login failure; caller must handle.
+        OSError: Connection or socket failure, including timeouts; caller must handle.
+    """
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = settings.email_from or settings.smtp_user

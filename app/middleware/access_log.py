@@ -10,6 +10,7 @@ from app.observability.events.http import HTTP_ACCESS
 from app.observability.log_event import EventLogger
 
 
+# Health checks and favicon requests are logged at DEBUG to avoid noise.
 _SKIP_OR_DEBUG = {"/health", "/favicon.ico"}
 
 logger = EventLogger(__name__)

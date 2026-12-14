@@ -28,10 +28,10 @@ _NOISY_LOGGERS = (
 
 
 def _build_formatter() -> logging.Formatter:
-    """Build the text or JSON formatter based on settings."""
     formatter: logging.Formatter = (
         JsonFormatter() if settings.log_as_json else DefaultFormatter()
     )
+    # The date format ends in Z, so timestamps must be rendered in UTC.
     formatter.converter = time.gmtime
     return formatter
 
@@ -41,7 +41,6 @@ def _attach_to_root(
     formatter: logging.Formatter,
     filters: tuple[logging.Filter, ...],
 ) -> None:
-    """Attach handler, formatter, and filters to the root logger."""
     root = logging.getLogger()
     handler.setFormatter(formatter)
     for f in filters:
@@ -72,7 +71,6 @@ def setup_logging() -> None:
         )
         _attach_to_root(file_handler, formatter, filters)
 
-    # logger.debug() external packages won't spam when root is at DEBUG level
-    # because they do logger.debug() but their logger's level only logs out above WARNING
+    # Keep chatty third-party loggers at WARNING so a DEBUG root does not flood the logs.
     for name in _NOISY_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)

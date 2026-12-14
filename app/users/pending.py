@@ -1,3 +1,5 @@
+"""Pending registration tickets stored in Redis with a TTL."""
+
 from typing import TypedDict
 from uuid import UUID, uuid4
 
@@ -17,7 +19,11 @@ def pending_key(registration_id: UUID) -> str:
 
 
 async def create_pending(*, email: str, hashed_password: str, otp_hash: str) -> UUID:
-    """Let errors propagate to services to stay fail-closed"""
+    """Store a pending registration and return its opaque id.
+
+    Raises:
+        RedisError: Propagates so callers can fail closed.
+    """
     opaque_id = uuid4()
     key = pending_key(opaque_id)
     value = {
@@ -51,7 +57,14 @@ async def clear_pending(registration_id: UUID) -> None:
 
 
 async def incr_attempt(registration_id: UUID) -> int | None:
-    """Bump attempts; return new count, or None if the ticket is gone."""
+    """Increment the attempt counter on a pending ticket.
+
+    The exists check and hincrby are separate calls, so a ticket that expires in
+    between is recreated by hincrby without a TTL.
+
+    Returns:
+        The new attempt count, or None when the ticket was already gone.
+    """
     key = pending_key(registration_id)
     if not await redis_clients.registration.key_exists(key):
         return None

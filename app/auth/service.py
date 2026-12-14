@@ -34,6 +34,7 @@ from app.users.utils import get_password_hash, verify_password
 
 
 logger = EventLogger(__name__)
+# Dummy hash so missing-user login still runs verify_password (uniform timing).
 _DUMMY_HASH = get_password_hash("__timing_guard__")
 
 
@@ -54,6 +55,7 @@ async def _authenticate(uow: UnitOfWork, email: EmailStr, password: str):
 
 
 async def _make_room(uow: UnitOfWork, user_id: UUID) -> None:
+    """Evict the least recently active sessions so one more fits under the per-user cap."""
     keep = settings.max_client_sessions_per_user - 1
     activity = func.coalesce(ClientSession.rotated_at, ClientSession.created_at)
     result = await uow.session.exec(
@@ -77,6 +79,19 @@ async def login(
     user_agent: str | None = None,
     ip_address: str | None = None,
 ) -> tuple[str, str, UUID]:
+    """Authenticate and open a client session.
+
+    When device_id is given, any existing session with that device id is deleted
+    first, whichever user owns it. The user's oldest sessions are then evicted by
+    least recent activity (rotated_at, else created_at) to stay within
+    MAX_CLIENT_SESSIONS_PER_USER.
+
+    Args:
+        device_id: Device cookie to reuse. A new device id is generated when None.
+
+    Returns:
+        (access_token, raw_refresh_token, device_id).
+    """
     user = await _authenticate(uow, email, password)
 
     client_session = ClientSession(
@@ -146,6 +161,11 @@ async def delete_session(
     *,
     current_device_id: UUID | None = None,
 ) -> bool:
+    """Delete one of the user's sessions.
+
+    Returns:
+        True when the deleted session belongs to current_device_id.
+    """
     session = await uow.session.get(ClientSession, session_id)
     if session is None or session.user_id != user_id:
         raise SessionNotFoundError
@@ -182,6 +202,10 @@ async def _get_token_and_session(
 
 
 async def _delete_and_reject(uow: UnitOfWork, session_id: UUID) -> None:
+    """Delete the session and commit, then fail auth.
+
+    Commits before failing so the deletion is not rolled back with the request error.
+    """
     await uow.session.exec(
         delete(ClientSession).where(col(ClientSession.id) == session_id)
     )
@@ -204,6 +228,14 @@ async def _require_active_refresh(
 
 
 async def refresh(uow: UnitOfWork, token: str) -> tuple[str, str]:
+    """Rotate the refresh token and extend the session expiry.
+
+    A reused or expired token, or a missing or inactive user, deletes the session
+    before failing auth.
+
+    Returns:
+        (access_token, new_raw_refresh_token).
+    """
     session = await _require_active_refresh(uow, token)
     raw_token = generate_refresh_token()
     token_row = RefreshToken(
@@ -222,6 +254,10 @@ async def refresh(uow: UnitOfWork, token: str) -> tuple[str, str]:
 
 
 async def logout(uow: UnitOfWork, token: str) -> None:
+    """Delete the session that owns the refresh token.
+
+    A reused token still deletes the session, then fails auth.
+    """
     token_row, session = await _get_token_and_session(uow, token)
     if token_row.id != session.active_token_id:
         await _delete_and_reject(uow, session.id)
@@ -237,6 +273,10 @@ async def logout(uow: UnitOfWork, token: str) -> None:
 
 
 async def logout_all_user_sessions(uow: UnitOfWork, token: str) -> None:
+    """Delete all of the token owner's sessions except the one presented.
+
+    A reused or expired token deletes only its own session, then fails auth.
+    """
     token_row, session = await _get_token_and_session(uow, token)
     if token_row.id != session.active_token_id:
         await _delete_and_reject(uow, session.id)
@@ -280,6 +320,7 @@ def _get_id_from_token(token: str) -> UUID:
 
 
 async def get_user_from_token(uow: UnitOfWork, token: str) -> UserRead:
+    """Return the user for an access token. A missing or inactive user fails as an invalid token."""
     user = await users_service.get(uow, _get_id_from_token(token))
     if user is None or not user.is_active:
         raise InvalidTokenError

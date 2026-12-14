@@ -63,6 +63,11 @@ class _RequireLimit:
         self.algorithm: LuaScriptName = spec.algorithm
 
     async def _enforce_limit(self, identifier: str, log_kwargs: dict) -> None:
+        """Hit the limiter for identifier.
+
+        No-op when rate limiting is disabled. Redis failures fail the request
+        closed with 503.
+        """
         if not settings.rate_limit_enabled:
             return
 

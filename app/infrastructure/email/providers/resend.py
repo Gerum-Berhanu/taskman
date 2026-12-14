@@ -16,7 +16,11 @@ def send_via_resend(
     attachment_bytes: bytes | None = None,
     attachment_mime: str = "text/csv",
 ) -> None:
-    """Send one HTML message via the Resend SDK. Raises on transport/API failure."""
+    """Send one HTML message via the Resend SDK.
+
+    Raises:
+        ResendError: On transport or API failure; caller must handle.
+    """
     resend.api_key = settings.resend_api_key
 
     params: resend.Emails.SendParams = {

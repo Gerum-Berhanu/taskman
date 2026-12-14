@@ -11,7 +11,6 @@ from app.infrastructure.database.unit_of_work import UnitOfWork
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """Yield a request-scoped async DB session."""
     async with async_session_factory() as session:
         yield session
 

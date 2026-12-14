@@ -13,7 +13,14 @@ class HashOpsMixin:
         *,
         ttl_seconds: int,
     ) -> None:
-        """Store a hash and set TTL (seconds). Field values must already be strings."""
+        """Store a hash and set its TTL in seconds.
+
+        Each field is written with its own hset before expire, so the write is not
+        atomic. If expire fails, the key may remain without a TTL.
+
+        Args:
+            mapping: Field values must already be strings.
+        """
         client = self.get_client
         for field, value in mapping.items():
             await client.hset(key, field, value)

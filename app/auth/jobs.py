@@ -24,6 +24,7 @@ logger = EventLogger(__name__)
 
 
 def _run_async(factory: Callable[[], Coroutine[Any, Any, None]]) -> None:
+    """Run the coroutine to completion, in a helper thread when an event loop is already running."""
     try:
         asyncio.get_running_loop()
     except RuntimeError:

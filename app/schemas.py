@@ -1,3 +1,5 @@
+"""Shared API response envelopes."""
+
 from enum import StrEnum
 
 from pydantic import BaseModel
@@ -6,10 +8,11 @@ from pydantic import BaseModel
 class OperationStatus(StrEnum):
     """Workflow status for OperationResponse.
 
-    pending: waiting on user or external action (e.g. email verification).
-    accepted: background work started; no job id to track.
-    queued: background work started; response includes a job id to track.
-    completed: finished in this request (e.g. register verify).
+    Attributes:
+        PENDING: Waiting on user or external action (e.g. email verification).
+        QUEUED: Background work started; response includes a job id to track.
+        ACCEPTED: Background work started; no job id to track.
+        COMPLETED: Finished in this request (e.g. register verify).
     """
 
     PENDING = "pending"

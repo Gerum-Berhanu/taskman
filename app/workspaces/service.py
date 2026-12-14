@@ -27,6 +27,7 @@ def _to_read(workspace: Workspace) -> WorkspaceRead:
 async def create(
     uow: UnitOfWork, payload: WorkspaceCreate, user_id: UUID
 ) -> WorkspaceRead:
+    """Create a workspace and add user_id as its owner."""
     workspace = Workspace(name=payload.name)
     uow.session.add(workspace)
     await uow.session.flush()
@@ -46,6 +47,7 @@ async def create(
 
 
 async def get(uow: UnitOfWork, workspace_id: UUID) -> WorkspaceRead:
+    """Return the workspace. Missing workspace is treated as forbidden, not not-found."""
     workspace = await uow.session.get(Workspace, workspace_id)
     if workspace is None:
         raise WorkspaceForbiddenError

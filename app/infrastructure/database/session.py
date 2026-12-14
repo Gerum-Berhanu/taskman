@@ -9,7 +9,10 @@ from app.core.config import DbPoolClass, Settings, settings
 
 
 def _engine_kwargs(cfg: Settings) -> dict:
-    """Build create_async_engine kwargs from pool settings."""
+    """Build engine kwargs from pool settings.
+
+    SQLite always uses NullPool regardless of DB_POOL_CLASS.
+    """
     pool = (
         DbPoolClass.NULL
         if cfg.database_url.startswith("sqlite")
@@ -37,7 +40,7 @@ engine = create_async_engine(
 )
 
 
-# SQLite only - Postgres already enforces FKs
+# SQLite ignores foreign keys unless enabled on each connection.
 if settings.database_url.startswith("sqlite"):
     @event.listens_for(engine.sync_engine, "connect")
     def _set_sqlite_fk(dbapi_connection, connection_record) -> None:
@@ -46,6 +49,7 @@ if settings.database_url.startswith("sqlite"):
         cursor.close()
 
 
+# expire_on_commit=False and autoflush=False so services control flushes and can read objects after commit.
 async_session_factory = async_sessionmaker(
     engine,
     class_=AsyncSession,

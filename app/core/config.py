@@ -98,7 +98,6 @@ class EmailSettings(BaseSettings):
 
     @model_validator(mode="after")
     def email_provider_credentials(self) -> Self:
-        # When email is on, require credentials for the selected provider.
         if not self.email_enabled:
             return self
         if self.email_provider is EmailProvider.RESEND and not self.resend_api_key:

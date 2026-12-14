@@ -1,1 +1,1 @@
-"""Redis client, ops helpers, and rate-limit algorithms."""
+"""Redis client, ops helpers, and Lua scripts."""

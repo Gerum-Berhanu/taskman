@@ -32,9 +32,10 @@ def send_mail(
     attachment_bytes: bytes | None = None,
     attachment_mime: str = "text/csv",
 ) -> None:
-    """Send one HTML message. No-op when email is disabled; never raises.
+    """Send one HTML message via EMAIL_PROVIDER.
 
-    Transport is selected from EMAIL_PROVIDER via the provider registry.
+    No-op when email is disabled. Transport failures are logged, not raised;
+    other errors (for example an unknown provider) still propagate.
     """
     if not settings.email_enabled:
         logger.info(
@@ -74,7 +75,11 @@ def send_mail(
 
 
 def send_welcome_email(to: str) -> str:
-    """Build the welcome message and send it. Returns the subject."""
+    """Render the welcome message and send it with send_mail.
+
+    Returns:
+        The subject, even when sending is skipped or the transport fails.
+    """
     subject = "Welcome to Taskman"
     html = _env.get_template("welcome.html").render()
     send_mail(to=to, subject=subject, html=html)
@@ -82,7 +87,11 @@ def send_welcome_email(to: str) -> str:
 
 
 def send_tasks_export_email(*, to: str, workspace_id: str, csv_text: str) -> str:
-    """Build the export message with CSV attachment and send it. Returns the subject."""
+    """Render the export message with a CSV attachment and send it with send_mail.
+
+    Returns:
+        The subject, even when sending is skipped or the transport fails.
+    """
     subject = f"Taskman export [{workspace_id}]"
     html = _env.get_template("tasks_export.html").render(workspace_id=workspace_id)
     send_mail(
@@ -97,7 +106,11 @@ def send_tasks_export_email(*, to: str, workspace_id: str, csv_text: str) -> str
 
 
 def send_registration_otp_email(to: str, otp: str) -> str:
-    """Build the registration OTP message and send it. Returns the subject."""
+    """Render the registration OTP message and send it with send_mail.
+
+    Returns:
+        The subject, even when sending is skipped or the transport fails.
+    """
     subject = "Your Taskman verification code"
     expires_in_minutes = max(1, settings.registration_otp_ttl_seconds // 60)
     html = _env.get_template("registration_otp.html").render(

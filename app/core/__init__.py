@@ -1,1 +1,1 @@
-"""Shared application primitives: config, security, time, and context."""
+"""Shared primitives: settings, UTC time helpers, request context."""

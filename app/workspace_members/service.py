@@ -33,6 +33,7 @@ def _to_read(member: WorkspaceMember) -> WorkspaceMemberRead:
 async def create(
     uow: UnitOfWork, workspace_id: UUID, payload: WorkspaceMemberCreate
 ) -> WorkspaceMemberRead:
+    """Add a member. Missing workspace is treated as forbidden, not not-found."""
     if await uow.session.get(Workspace, workspace_id) is None:
         raise WorkspaceForbiddenError
     user = await users_service.get(uow, payload.user_id)
@@ -73,6 +74,7 @@ async def get(
 async def get_role(
     uow: UnitOfWork, workspace_id: UUID, user_id: UUID
 ) -> WorkspaceMemberRole:
+    """Return the member's role. Unlike get, missing membership is an error, not None."""
     member = await uow.session.get(WorkspaceMember, (workspace_id, user_id))
     if member is None:
         raise WorkspaceForbiddenError

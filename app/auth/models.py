@@ -18,6 +18,13 @@ class RefreshToken(BaseTable, table=True):
 
 
 class ClientSession(BaseTable, table=True):
+    """One login on one device.
+
+    Attributes:
+        active_token_id: The only refresh token still accepted. Any other token for
+            this session is treated as reuse.
+    """
+
     __tablename__: str = "client_sessions"
 
     user_id: UUID = Field(foreign_key="users.id", ondelete="CASCADE", index=True)

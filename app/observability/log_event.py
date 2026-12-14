@@ -42,7 +42,11 @@ class EventLogger:
         exc_info: bool = False,
         **fields: object,
     ) -> None:
-        """Log event now, or queue on after_commit until a successful UoW commit."""
+        """Log event now, or queue until a successful UoW commit.
+
+        Args:
+            after_commit: When set, emit only after that unit of work commits.
+        """
         if after_commit is not None:
             after_commit.after_commit(
                 lambda: self._logger.log(

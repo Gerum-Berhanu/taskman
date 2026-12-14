@@ -159,7 +159,7 @@ async def delete_all_sessions(
     uow: UowDep,
     refresh_token: RefreshTokenCookie = None,
 ) -> None:
-    """End every session for the user (refresh cookie) except for the requesting session."""
+    """Revoke all of the user's sessions except the one tied to the refresh cookie."""
     if not refresh_token:
         raise InvalidTokenError
     await auth_service.logout_all_user_sessions(uow, refresh_token)

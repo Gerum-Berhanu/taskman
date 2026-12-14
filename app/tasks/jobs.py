@@ -55,6 +55,15 @@ async def run_tasks_export(
     to_email: str,
     actor_id: str | None = None,
 ) -> None:
+    """Build the workspace task CSV and email it to to_email.
+
+    Any exception is logged as TASK_EXPORT_FAILED and swallowed. TASK_EXPORT_SENT
+    means send_tasks_export_email returned, not that mail was delivered, because
+    send_mail may skip sending or swallow transport errors.
+
+    Args:
+        actor_id: User who requested the export. Used only for log fields.
+    """
     try:
         async with unit_of_work() as uow:
             result = await uow.session.exec(
@@ -89,6 +98,7 @@ async def run_tasks_export(
 
 
 def _run_async(factory: Callable[[], Coroutine[Any, Any, None]]) -> None:
+    """Run the coroutine to completion, in a helper thread when an event loop is already running."""
     try:
         asyncio.get_running_loop()
     except RuntimeError:

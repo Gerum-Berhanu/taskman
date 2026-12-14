@@ -20,6 +20,7 @@ async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     uow: UowDep,
 ) -> AsyncGenerator[UserRead, None]:
+    """Resolve the Bearer user and bind the id on request.state and current_user_id_ctx for the request."""
     user = await auth_service.get_user_from_token(uow, credentials.credentials)
     actor_id = str(user.id)
     request.state.actor_id = actor_id

@@ -20,7 +20,6 @@ _ROLE_RANK: dict[WorkspaceMemberRole, int] = {
 
 
 def role_at_least(actual: WorkspaceMemberRole, required: WorkspaceMemberRole) -> bool:
-    """Return True if actual role meets or exceeds the required rank."""
     return _ROLE_RANK[actual] >= _ROLE_RANK[required]
 
 

@@ -14,7 +14,11 @@ from app.infrastructure.redis.lua_loader import LuaScriptName
 
 @dataclass(frozen=True)
 class RateLimitResult:
-    """Outcome of one rate-limit check. retry_after_ms is 0 when allowed"""
+    """Outcome of one rate-limit check.
+
+    Attributes:
+        retry_after_ms: Suggested wait before retrying; 0 when allowed.
+    """
 
     allowed: bool
     retry_after_ms: int
@@ -29,10 +33,11 @@ class HitKwargs(TypedDict):
 
 class ExtraArgvKwargs(TypedDict):
     now_ms: int
-    # add shared fields here later if needed
 
 
 class RateLimitAlgorithm:
+    """Run one Lua script per hit. Subclasses supply extra script arguments via extra_argv."""
+
     def __init__(self, script_name: LuaScriptName) -> None:
         self.script_name: LuaScriptName = script_name
 
@@ -40,6 +45,14 @@ class RateLimitAlgorithm:
         return ()
 
     async def hit(self, **kwargs: Unpack[HitKwargs]) -> RateLimitResult:
+        """Evaluate the Lua script for key rl:{script}:{scope}:{identity}.
+
+        Script argv order is now_ms, window_ms, limit, then extra_argv.
+
+        Raises:
+            KeyError: Scripts were never registered because Redis init failed.
+            RedisError: Redis is unavailable during the call.
+        """
         key = f"rl:{self.script_name}:{kwargs["scope"]}:{kwargs["identity"]}"
         window_ms = int(kwargs["window"].total_seconds() * 1000)
         now_ms = self._get_now_ms()
@@ -66,6 +79,7 @@ class SlidingWindowLog(RateLimitAlgorithm):
         super().__init__("sliding_window_log")
 
     def extra_argv(self, **kwargs: Unpack[ExtraArgvKwargs]) -> tuple[EncodableT, ...]:
+        # Unique sorted-set member per hit so concurrent hits in the same millisecond do not collide.
         member = f"{kwargs["now_ms"]}:{uuid4()}"
         return (member,)
 

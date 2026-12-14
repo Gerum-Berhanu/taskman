@@ -49,6 +49,7 @@ async def get_by_email(uow: UnitOfWork, email: str) -> User | None:
 async def set_is_active(
     uow: UnitOfWork, user_id: UUID, *, is_active: bool
 ) -> User | None:
+    """Set is_active and return the user, or None when the user does not exist."""
     user = await get(uow, user_id)
     if user is None:
         return None
@@ -64,6 +65,11 @@ def _assert_email_domain_allowed(email: str) -> None:
 
 
 async def start_registration(uow: UnitOfWork, payload: UserCreate) -> UUID:
+    """Store a pending registration and queue the OTP email.
+
+    Returns:
+        The registration id to pass to complete_registration.
+    """
     email = payload.email
     _assert_email_domain_allowed(email)
     if await get_by_email(uow, email) is not None:
@@ -89,6 +95,13 @@ async def start_registration(uow: UnitOfWork, payload: UserCreate) -> UUID:
 async def _verify_registration(
     payload: RegisterVerify,
 ) -> tuple[str, str, UUID]:
+    """Validate the OTP against the pending ticket.
+
+    A wrong OTP increments the attempt counter. Exhausted attempts clear the ticket.
+
+    Returns:
+        (email, hashed_password, registration_id) from the ticket.
+    """
     registration_id = payload.registration_id
     try:
         pending = await get_pending(registration_id)
@@ -108,6 +121,11 @@ async def _verify_registration(
 async def complete_registration(
     uow: UnitOfWork, payload: RegisterVerify
 ) -> UserRead:
+    """Create the user from a verified pending ticket.
+
+    Clears the Redis ticket after a successful flush (and on IntegrityError), before
+    the request UoW commits. Logs registration and queues the welcome email after commit.
+    """
     email, hashed_password, registration_id = await _verify_registration(payload)
     try:
         user = User(email=email, hashed_password=hashed_password)

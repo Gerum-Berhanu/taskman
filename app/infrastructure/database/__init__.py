@@ -1,1 +1,1 @@
-"""Database engine and session helpers."""
+"""Database engine, session, Unit of Work, and FastAPI dependencies."""

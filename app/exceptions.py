@@ -48,7 +48,7 @@ class UnknownClientError(AppError):
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Register application and validation exception handlers."""
+    """Map AppError to its status and headers, validation errors to 422, and other errors to a generic 500."""
 
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
@@ -68,6 +68,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
         rid = getattr(request.state, "request_id", "-")
+        # Request-id middleware context is already gone here; rebind for this log line.
         rid_ctx = request_id_ctx.set(rid)
         detail = "Something went wrong"
         try:

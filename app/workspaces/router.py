@@ -61,5 +61,5 @@ async def add_workspace_member(
     payload: WorkspaceMemberCreate,
     uow: UowDep,
 ) -> WorkspaceMemberRead:
-    """Owner-only: add a member with the given role."""
+    """Add a member with the given role. Requires owner."""
     return await members_service.create(uow, workspace_id, payload)

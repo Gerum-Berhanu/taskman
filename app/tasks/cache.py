@@ -18,7 +18,13 @@ def summary_key(workspace_id: UUID) -> str:
 
 
 async def get_cached_summary(workspace_id: UUID) -> dict[str, Any] | None:
-    """Return cached summary JSON, or None on miss / Redis failure."""
+    """Return cached summary JSON.
+
+    Redis errors and corrupt JSON are logged and treated as a cache miss (fail-open).
+
+    Returns:
+        Parsed JSON, or None on miss or Redis failure.
+    """
     key = summary_key(workspace_id)
     try:
         return await redis_clients.cache.get_json(key)
@@ -33,7 +39,7 @@ async def get_cached_summary(workspace_id: UUID) -> dict[str, Any] | None:
 
 
 async def set_cached_summary(workspace_id: UUID, payload: dict[str, Any]) -> None:
-    """Store summary JSON; no-op on Redis failure."""
+    """Store summary JSON; log and no-op on Redis failure (fail-open)."""
     key = summary_key(workspace_id)
     try:
         await redis_clients.cache.set_json(
@@ -51,10 +57,11 @@ async def set_cached_summary(workspace_id: UUID, payload: dict[str, Any]) -> Non
 
 
 async def invalidate_summary_cache(workspace_id: UUID) -> None:
-    """Delete summary cache key; no-op on Redis failure.
-    
-    Early invalidate is fine (worst case: extra DB read if commit fails)."""
-    
+    """Delete the summary cache key; log and no-op on Redis failure (fail-open).
+
+    Typical callers invalidate before commit. A concurrent summary() can repopulate
+    pre-commit data until TTL, and a failed delete leaves the old entry until TTL.
+    """
     key = summary_key(workspace_id)
     try:
         await redis_clients.cache.delete_keys(key)

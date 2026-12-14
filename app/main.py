@@ -23,9 +23,10 @@ setup_logging()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Initialize Redis fail-open at startup; close Redis and dispose the engine on shutdown."""
     await rc.init_all_fail_open()
     yield
-    await rc.close_all()  # already no-ops if _client is None
+    await rc.close_all()
     await engine.dispose()
 
 
@@ -45,6 +46,7 @@ app.include_router(tasks.router)
 
 @app.get("/health", tags=["health"])
 async def health(session: SessionDep) -> dict[str, str]:
+    """Return 503 when the database is unreachable."""
     try:
         await session.exec(select(1))
     except SQLAlchemyError as exc:

@@ -138,6 +138,7 @@ async def update(
 async def delete(
     uow: UnitOfWork, workspace_id: UUID, task_ids: list[UUID]
 ) -> None:
+    """Delete the given tasks in the workspace. Unknown ids and ids from other workspaces are ignored."""
     requested = set(task_ids)
     deleted = 0
     if requested:
@@ -160,6 +161,11 @@ async def delete(
 
 
 async def summary(uow: UnitOfWork, workspace_id: UUID) -> TaskSummaryRead:
+    """Return per-status task counts, served from cache when present.
+
+    A cache miss, cache failure, or invalid cached payload falls back to the
+    database, and the fresh counts are written back to the cache.
+    """
     cached = await get_cached_summary(workspace_id)
     if cached is not None:
         try:
@@ -194,6 +200,7 @@ async def summary(uow: UnitOfWork, workspace_id: UUID) -> TaskSummaryRead:
 
 
 async def export(uow: UnitOfWork, workspace_id: UUID, to_email: str) -> None:
+    """Queue a CSV export job."""
     try:
         export_workspace_tasks.delay(
             str(workspace_id), to_email, current_user_id_ctx.get()
