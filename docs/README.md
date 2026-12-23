@@ -4,11 +4,13 @@ This index is a reading guide. Follow the order below the first time you learn t
 
 Root [README.md](../README.md) is the project entry point (what Taskman is and how to run it).
 
+Shared writing and working standards live in the [`docs/standards`](standards/README.md).
+
 ## Suggested reading order
 
-1. [philosophy.md](philosophy.md) - How we write docs (levels, principles). Read this before adding or editing documentation.
-2. [code-documentation.md](code-documentation.md) - Docstrings and comments.
-3. [conventions.md](conventions.md) - Commits, pull requests, and domain service shape.
+1. [standards/philosophy.md](standards/philosophy.md) - How we write docs (levels, principles). Read this before adding or editing documentation.
+2. [standards/code-documentation.md](standards/code-documentation.md) - Docstrings and comments.
+3. [standards/conventions.md](standards/conventions.md) - Commits, pull requests, and domain service shape.
 4. [app-structure.md](app-structure.md) - Domain vs shared layout under `app/`, including `internal/`.
 5. [local-development.md](local-development.md) - Run the API, worker, and Beat on the host (development profile; infra may still use containers).
 6. [api-responses.md](api-responses.md) - Shared HTTP response shapes clients and handlers rely on.

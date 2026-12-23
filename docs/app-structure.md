@@ -45,4 +45,4 @@ If a helper does not belong in an existing concern module, add a new one.
 
 ## Domain services
 
-Service API shape (public vs private, UnitOfWork) lives in [conventions.md](conventions.md).
+Service API shape (public vs private, UnitOfWork) lives in [conventions.md](standards/conventions.md).

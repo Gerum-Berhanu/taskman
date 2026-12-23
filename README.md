@@ -78,6 +78,7 @@ taskman/
 │   ├── 📁 workspaces/        # Workspace management
 │   └── 🐍 main.py
 ├── 📁 docs/
+│   └── 📁 standards/         # Shared development standards (submodule)
 ├── 📁 env-example/           # Environment configuration templates
 ├── 📁 tests/
 │   └── 📁 integrated/
@@ -114,11 +115,17 @@ The following instructions use **Staging** as the recommended containerized setu
 
 ### Setup
 
-Clone the repository and navigate into the project directory:
+Clone the repository, including the `docs/standards` submodule, and navigate into the project directory:
 
 ```bash
-git clone https://github.com/Gerum-Berhanu/taskman.git
+git clone --recurse-submodules https://github.com/Gerum-Berhanu/taskman.git
 cd taskman
+```
+
+If you already cloned without submodules:
+
+```bash
+git submodule update --init
 ```
 
 Create your local environment configuration from the provided templates:
@@ -184,7 +191,7 @@ Detailed notes live under [`docs/`](docs/README.md). Start with the [documentati
 
 There you will find, among other things:
 
-- Conventional standards for commits, pull requests, and domain services
+- Shared development standards for docs, commits, pull requests, and domain services (`docs/standards`)
 - A guide for running Taskman on the host without Docker Compose
 - API contracts, auth, rate limits, cache, and other technical details
 
