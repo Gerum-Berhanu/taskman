@@ -81,9 +81,7 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
 async def _set_user_active(user_id: UUID, *, is_active: bool) -> None:
     session_factory = app.state.test_session_factory
     async with session_factory() as session, UnitOfWork(session) as uow:
-        updated = await users_service.set_is_active(
-            uow, user_id, is_active=is_active
-        )
+        updated = await users_service.set_is_active(uow, user_id, is_active=is_active)
         assert updated is not None
 
 

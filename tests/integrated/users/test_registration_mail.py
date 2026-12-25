@@ -8,7 +8,9 @@ from app.infrastructure.email.mails import send_welcome_email
 from tests.integrated.helpers import FIXED_OTP, start_register
 
 
-def test_register_schedules_welcome_email(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_register_schedules_welcome_email(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """When POST /auth/register/verify completes registration.
     Then 201 schedules one welcome email to the registered address."""
     calls: list[str] = []
@@ -28,6 +30,7 @@ def test_register_schedules_welcome_email(client: TestClient, monkeypatch: pytes
     assert response.status_code == 201, response.text
     assert calls == ["welcome@example.com"]
 
+
 def test_register_succeeds_when_smtp_fails(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -37,11 +40,22 @@ def test_register_succeeds_when_smtp_fails(
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.SMTP
     )
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_host", "smtp.example.com")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_port", 587)
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_user", "user@example.com")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_password", "secret")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.email_from", "from@example.com")
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_host", "smtp.example.com"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_port", 587
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_user", "user@example.com"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_password", "secret"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.email_from",
+        "from@example.com",
+    )
 
     pending = start_register(client, email="still-created@example.com")
 
@@ -51,7 +65,10 @@ def test_register_succeeds_when_smtp_fails(
     ):
         response = client.post(
             "/auth/register/verify",
-            json={"registration_id": pending["data"]["registration_id"], "otp": FIXED_OTP},
+            json={
+                "registration_id": pending["data"]["registration_id"],
+                "otp": FIXED_OTP,
+            },
         )
 
     assert response.status_code == 201, response.text
@@ -59,6 +76,7 @@ def test_register_succeeds_when_smtp_fails(
     assert body["status"] == "completed"
     assert body["message"]
     assert body["data"]["email"] == "still-created@example.com"
+
 
 def test_send_welcome_email_loads_template_and_returns_subject(
     monkeypatch: pytest.MonkeyPatch,

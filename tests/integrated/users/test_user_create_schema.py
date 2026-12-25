@@ -31,9 +31,10 @@ def test_user_create_email_schema_lists_configured_domains(monkeypatch) -> None:
 
 def test_user_base_email_has_no_allowlist_description() -> None:
     email_schema = UserBase.model_json_schema()["properties"]["email"]
-    assert "description" not in email_schema or "allowlist" not in (
-        email_schema.get("description") or ""
-    ).casefold()
+    assert (
+        "description" not in email_schema
+        or "allowlist" not in (email_schema.get("description") or "").casefold()
+    )
 
 
 def test_user_create_rejects_domain_outside_allowlist(monkeypatch) -> None:

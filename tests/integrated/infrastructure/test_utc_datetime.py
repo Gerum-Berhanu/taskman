@@ -35,15 +35,11 @@ def test_normalizes_offset_to_utc() -> None:
 
 def test_task_create_due_date_rejects_naive() -> None:
     with pytest.raises(ValidationError):
-        TaskCreate.model_validate(
-            {"title": "Naive", "due_date": "2026-06-01T15:00:00"}
-        )
+        TaskCreate.model_validate({"title": "Naive", "due_date": "2026-06-01T15:00:00"})
 
 
 def test_task_create_due_date_normalizes_offset() -> None:
     task = TaskCreate.model_validate(
         {"title": "Timed", "due_date": "2026-06-01T15:00:00+03:00"}
     )
-    assert task.due_date == datetime(
-        2026, 6, 1, 12, 0, 0, tzinfo=UTC
-    )
+    assert task.due_date == datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)

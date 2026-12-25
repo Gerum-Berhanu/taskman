@@ -43,6 +43,7 @@ def test_list_create_multi_and_rejects_empty_or_bare_object(
     assert bare.status_code == 422
     assert isinstance(bare.json()["detail"], list)
 
+
 def test_list_create_over_max_rejected(client: TestClient) -> None:
     """When POST /workspaces/{workspace_id}/tasks receives 51 items.
     Then 422 rejects the batch above the 50-item maximum."""
@@ -58,6 +59,7 @@ def test_list_create_over_max_rejected(client: TestClient) -> None:
         [{"title": f"T{i}"} for i in range(51)],
     )
     assert over.status_code == 422
+
 
 def test_list_create_bad_assignee_creates_none(client: TestClient) -> None:
     """When a task batch contains one valid assignee and one non-member assignee.
@@ -93,6 +95,7 @@ def test_list_create_bad_assignee_creates_none(client: TestClient) -> None:
     assert after.status_code == 200
     assert after.json() == []
 
+
 def test_list_delete_multi_and_ignores_unknown_ids(client: TestClient) -> None:
     """When bulk DELETE receives known and unknown task IDs.
     Then 204 deletes known tasks and safely ignores unknown IDs."""
@@ -121,6 +124,7 @@ def test_list_delete_multi_and_ignores_unknown_ids(client: TestClient) -> None:
     again = delete_tasks(client, workspace_id, headers, [str(uuid4())])
     assert again.status_code == 204
 
+
 def test_list_delete_empty_rejected_editor_forbidden(client: TestClient) -> None:
     """When bulk DELETE receives an empty list or is called by an editor.
     Then the empty request returns 422 and the editor request returns 403."""
@@ -137,9 +141,7 @@ def test_list_delete_empty_rejected_editor_forbidden(client: TestClient) -> None
     )
     assert added.status_code == 201, added.text
 
-    created = post_tasks(
-        client, workspace_id, owner_headers, [{"title": "Owned"}]
-    )
+    created = post_tasks(client, workspace_id, owner_headers, [{"title": "Owned"}])
     assert created.status_code == 201, created.text
     task_id = created.json()[0]["id"]
 

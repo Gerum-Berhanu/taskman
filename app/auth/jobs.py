@@ -37,9 +37,7 @@ async def run_purge_expired_sessions() -> None:
     try:
         async with unit_of_work() as uow:
             result = await uow.session.exec(
-                delete(ClientSession).where(
-                    col(ClientSession.expires_at) <= utcnow()
-                )
+                delete(ClientSession).where(col(ClientSession.expires_at) <= utcnow())
             )
             count = result.rowcount or 0
     except Exception:

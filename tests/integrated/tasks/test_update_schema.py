@@ -37,9 +37,7 @@ def test_null_clears_nullable_fields() -> None:
 
 
 def test_set_title_and_status() -> None:
-    update = TaskUpdate.model_validate(
-        {"title": "Renamed", "status": "completed"}
-    )
+    update = TaskUpdate.model_validate({"title": "Renamed", "status": "completed"})
     assert update.model_dump(exclude_unset=True) == {
         "title": "Renamed",
         "status": TaskStatus.completed,

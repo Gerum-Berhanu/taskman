@@ -127,7 +127,11 @@ async def login(
         after_commit=uow,
         user_id=user.id,
     )
-    return _create_access_token({"sub": str(user.id)}), raw_token, client_session.device_id
+    return (
+        _create_access_token({"sub": str(user.id)}),
+        raw_token,
+        client_session.device_id,
+    )
 
 
 async def list_sessions(
@@ -168,7 +172,9 @@ async def delete_session(
     session = await uow.session.get(ClientSession, session_id)
     if session is None or session.user_id != user_id:
         raise SessionNotFoundError
-    was_current = current_device_id is not None and session.device_id == current_device_id
+    was_current = (
+        current_device_id is not None and session.device_id == current_device_id
+    )
     result = await uow.session.exec(
         delete(ClientSession).where(col(ClientSession.id) == session_id)
     )
@@ -187,9 +193,7 @@ async def _get_token_and_session(
     uow: UnitOfWork, token: str
 ) -> tuple[RefreshToken, ClientSession]:
     result = await uow.session.exec(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(token)
-        )
+        select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(token))
     )
     token_row = result.first()
     if token_row is None:
@@ -212,9 +216,7 @@ async def _delete_and_reject(uow: UnitOfWork, session_id: UUID) -> None:
     raise InvalidTokenError
 
 
-async def _require_active_refresh(
-    uow: UnitOfWork, token: str
-) -> ClientSession:
+async def _require_active_refresh(uow: UnitOfWork, token: str) -> ClientSession:
     row, session = await _get_token_and_session(uow, token)
     if row.id != session.active_token_id:
         await _delete_and_reject(uow, session.id)
@@ -304,12 +306,16 @@ def _create_access_token(
         if expires_delta is not None
         else timedelta(minutes=settings.access_token_expire_minutes)
     )
-    return jwt.encode(payload=payload, key=settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(
+        payload=payload, key=settings.secret_key, algorithm=settings.algorithm
+    )
 
 
 def _get_id_from_token(token: str) -> UUID:
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(
+            token, settings.secret_key, algorithms=[settings.algorithm]
+        )
         sub = payload.get("sub")
         if not isinstance(sub, str):
             raise InvalidTokenError

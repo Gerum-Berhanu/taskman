@@ -24,7 +24,9 @@ def _resolve_request_id(presented_id: str | None) -> UUID:
 class RequestIdMiddleware(BaseHTTPMiddleware):
     """Propagate a request id via context, request.state, and response header."""
 
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         request_id = _resolve_request_id(request.headers.get("X-Request-ID"))
 
         rid = str(request_id)

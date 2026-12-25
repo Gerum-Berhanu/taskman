@@ -36,6 +36,7 @@ def start_register(
     assert body.get("data") and "registration_id" in body["data"]
     return body
 
+
 def verify_register(
     client: TestClient,
     registration_id: str,
@@ -57,11 +58,13 @@ def verify_register(
     assert body.get("data") and "id" in body["data"] and "email" in body["data"]
     return body
 
+
 def register(client: TestClient, email: str = "alice@example.com") -> dict:
     """Full OTP registration; returns UserRead fields from OperationResponse.data."""
     pending = start_register(client, email=email)
     verified = verify_register(client, pending["data"]["registration_id"])
     return verified["data"]
+
 
 def login(client: TestClient, email: str = "alice@example.com") -> dict[str, str]:
     response = client.post(
@@ -71,6 +74,7 @@ def login(client: TestClient, email: str = "alice@example.com") -> dict[str, str
     assert response.status_code == 200, response.text
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
 
 def create_workspace(
     client: TestClient,
@@ -85,9 +89,11 @@ def create_workspace(
     assert response.status_code == 201, response.text
     return response.json()
 
+
 def tasks_url(workspace_id: str, task_id: str | None = None) -> str:
     base = f"/workspaces/{workspace_id}/tasks"
     return f"{base}/{task_id}" if task_id else base
+
 
 def post_tasks(
     client: TestClient,
@@ -97,6 +103,7 @@ def post_tasks(
 ):
     """POST collection create with a JSON array of task bodies."""
     return client.post(tasks_url(workspace_id), json=items, headers=headers)
+
 
 def delete_tasks(
     client: TestClient,
@@ -112,6 +119,7 @@ def delete_tasks(
         headers=headers,
     )
 
+
 def _httponly_cookie_value(response, cookie_name: str) -> str:
     """Assert Set-Cookie for cookie_name is present and HttpOnly; return its value."""
     prefix = f"{cookie_name}="
@@ -124,15 +132,19 @@ def _httponly_cookie_value(response, cookie_name: str) -> str:
     assert value, header
     return value
 
+
 def assert_httponly_refresh_cookie(response) -> str:
     return _httponly_cookie_value(response, _REFRESH_COOKIE)
+
 
 def assert_httponly_device_cookie(response) -> str:
     return _httponly_cookie_value(response, _DEVICE_COOKIE)
 
+
 def clear_device_cookie(client: TestClient) -> None:
     """Drop device_id so the next login mints a new install identity."""
     client.cookies.delete(_DEVICE_COOKIE)
+
 
 def login_tokens(client: TestClient, email: str = "alice@example.com") -> dict:
     response = client.post(
@@ -156,22 +168,27 @@ def login_tokens(client: TestClient, email: str = "alice@example.com") -> dict:
         "device_id": device_id,
     }
 
+
 def _use_refresh_cookie(client: TestClient, refresh_token: str | None) -> None:
     """Point the client jar at a specific refresh cookie (or leave jar as-is)."""
     if refresh_token is not None:
         client.cookies.set(_REFRESH_COOKIE, refresh_token)
 
+
 def refresh(client: TestClient, refresh_token: str | None = None):
     _use_refresh_cookie(client, refresh_token)
     return client.post("/auth/refresh")
+
 
 def logout(client: TestClient, refresh_token: str | None = None):
     _use_refresh_cookie(client, refresh_token)
     return client.post("/auth/logout")
 
+
 def logout_all(client: TestClient, refresh_token: str | None = None):
     _use_refresh_cookie(client, refresh_token)
     return client.delete("/auth/sessions")
+
 
 def _refresh_with_only(client: TestClient, refresh_token: str):
     """Refresh using exactly one cookie value (no jar duplicates)."""
@@ -179,22 +196,27 @@ def _refresh_with_only(client: TestClient, refresh_token: str):
     client.cookies.set(_REFRESH_COOKIE, refresh_token)
     return client.post("/auth/refresh")
 
+
 def _logout_all_with_only(client: TestClient, refresh_token: str):
     """Logout-all using exactly one cookie value (no jar duplicates)."""
     client.cookies.clear()
     client.cookies.set(_REFRESH_COOKIE, refresh_token)
     return client.delete("/auth/sessions")
 
+
 def list_sessions(client: TestClient, access_token: str):
     return client.get("/auth/sessions", headers=auth_header(access_token))
+
 
 def delete_session(client: TestClient, access_token: str, session_id: str):
     return client.delete(
         f"/auth/sessions/{session_id}", headers=auth_header(access_token)
     )
 
+
 def auth_header(access_token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {access_token}"}
+
 
 def assert_unauthorized(response) -> None:
     assert response.status_code == 401, response.text

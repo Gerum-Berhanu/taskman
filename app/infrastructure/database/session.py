@@ -14,9 +14,7 @@ def _engine_kwargs(cfg: Settings) -> dict:
     SQLite always uses NullPool regardless of DB_POOL_CLASS.
     """
     pool = (
-        DbPoolClass.NULL
-        if cfg.database_url.startswith("sqlite")
-        else cfg.db_pool_class
+        DbPoolClass.NULL if cfg.database_url.startswith("sqlite") else cfg.db_pool_class
     )
     match pool:
         case DbPoolClass.NULL:
@@ -42,6 +40,7 @@ engine = create_async_engine(
 
 # SQLite ignores foreign keys unless enabled on each connection.
 if settings.database_url.startswith("sqlite"):
+
     @event.listens_for(engine.sync_engine, "connect")
     def _set_sqlite_fk(dbapi_connection, connection_record) -> None:
         cursor = dbapi_connection.cursor()

@@ -51,18 +51,11 @@ async def create(
     uow: UnitOfWork, payload: list[TaskCreate], workspace_id: UUID
 ) -> list[TaskRead]:
     user_ids = {
-        item.assigned_user_id
-        for item in payload
-        if item.assigned_user_id is not None
+        item.assigned_user_id for item in payload if item.assigned_user_id is not None
     }
     await _assert_assignees_in_workspace(uow, workspace_id, user_ids)
-    rows = [
-        {**item.model_dump(), "workspace_id": workspace_id}
-        for item in payload
-    ]
-    result = await uow.session.exec(
-        insert(Task).values(rows).returning(Task)
-    )
+    rows = [{**item.model_dump(), "workspace_id": workspace_id} for item in payload]
+    result = await uow.session.exec(insert(Task).values(rows).returning(Task))
     tasks = cast(list[Task], list(result.scalars().all()))
     logger.info(
         TASKS_CREATED,
@@ -75,9 +68,7 @@ async def create(
     return [_to_read(task) for task in tasks]
 
 
-async def _get_orm(
-    uow: UnitOfWork, workspace_id: UUID, task_id: UUID
-) -> Task | None:
+async def _get_orm(uow: UnitOfWork, workspace_id: UUID, task_id: UUID) -> Task | None:
     result = await uow.session.exec(
         select(Task).where(
             Task.id == task_id,
@@ -135,9 +126,7 @@ async def update(
     return _to_read(task)
 
 
-async def delete(
-    uow: UnitOfWork, workspace_id: UUID, task_ids: list[UUID]
-) -> None:
+async def delete(uow: UnitOfWork, workspace_id: UUID, task_ids: list[UUID]) -> None:
     """Delete the given tasks in the workspace. Unknown ids and ids from other workspaces are ignored."""
     requested = set(task_ids)
     deleted = 0

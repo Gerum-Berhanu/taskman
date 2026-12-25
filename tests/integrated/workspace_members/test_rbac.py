@@ -1,4 +1,3 @@
-
 from fastapi.testclient import TestClient
 
 from tests.integrated.helpers import (
@@ -34,9 +33,7 @@ def test_viewer_cannot_create_or_delete_task(client: TestClient) -> None:
     )
     assert create_as_viewer.status_code == 403
 
-    created = post_tasks(
-        client, workspace_id, owner_headers, [{"title": "Owner task"}]
-    )
+    created = post_tasks(client, workspace_id, owner_headers, [{"title": "Owner task"}])
     assert created.status_code == 201, created.text
     task_id = created.json()[0]["id"]
 
@@ -44,7 +41,5 @@ def test_viewer_cannot_create_or_delete_task(client: TestClient) -> None:
     assert listed.status_code == 200
     assert len(listed.json()) == 1
 
-    delete_as_viewer = delete_tasks(
-        client, workspace_id, viewer_headers, [task_id]
-    )
+    delete_as_viewer = delete_tasks(client, workspace_id, viewer_headers, [task_id])
     assert delete_as_viewer.status_code == 403

@@ -123,9 +123,7 @@ async def _verify_registration(
         raise ServiceUnavailableError from None
 
 
-async def complete_registration(
-    uow: UnitOfWork, payload: RegisterVerify
-) -> UserRead:
+async def complete_registration(uow: UnitOfWork, payload: RegisterVerify) -> UserRead:
     """Create the user from a verified pending ticket.
 
     Clears the Redis ticket after a successful flush (and on IntegrityError), before

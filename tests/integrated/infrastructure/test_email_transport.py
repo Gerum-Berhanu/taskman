@@ -7,18 +7,31 @@ from app.core.config import EmailProvider, EmailSettings
 from app.infrastructure.email.mails import send_mail
 
 
-def test_send_mail_uses_smtp_starttls_login_and_send(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_send_mail_uses_smtp_starttls_login_and_send(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """When send_mail() uses the SMTP provider with credentials.
     Then it opens SMTP with timeout 30, starts TLS, logs in, and sends the HTML message."""
     monkeypatch.setattr("app.infrastructure.email.mails.settings.email_enabled", True)
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.SMTP
     )
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_host", "smtp.example.com")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_port", 587)
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_user", "user@example.com")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_password", "secret")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.email_from", "from@example.com")
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_host", "smtp.example.com"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_port", 587
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_user", "user@example.com"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_password", "secret"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.email_from",
+        "from@example.com",
+    )
 
     smtp_instance = MagicMock()
     smtp_cm = MagicMock()
@@ -41,6 +54,7 @@ def test_send_mail_uses_smtp_starttls_login_and_send(monkeypatch: pytest.MonkeyP
     assert sent_msg.get_content_type() == "text/html"
     assert "<p>Body text</p>" in sent_msg.get_content()
 
+
 def test_send_mail_uses_plain_smtp_when_credentials_empty(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -49,10 +63,18 @@ def test_send_mail_uses_plain_smtp_when_credentials_empty(
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.SMTP
     )
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_host", "127.0.0.1")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_port", 1025)
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_user", "")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_password", "")
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_host", "127.0.0.1"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_port", 1025
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_user", ""
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_password", ""
+    )
     monkeypatch.setattr(
         "app.infrastructure.email.providers.smtp.settings.email_from",
         "taskman@localhost",
@@ -75,6 +97,7 @@ def test_send_mail_uses_plain_smtp_when_credentials_empty(
     sent_msg = smtp_instance.send_message.call_args.args[0]
     assert sent_msg["From"] == "taskman@localhost"
 
+
 def test_send_mail_uses_resend_when_provider_is_resend(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -85,7 +108,8 @@ def test_send_mail_uses_resend_when_provider_is_resend(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.RESEND
     )
     monkeypatch.setattr(
-        "app.infrastructure.email.providers.resend.settings.resend_api_key", "re_test_key"
+        "app.infrastructure.email.providers.resend.settings.resend_api_key",
+        "re_test_key",
     )
     monkeypatch.setattr(
         "app.infrastructure.email.providers.resend.settings.resend_from",
@@ -111,6 +135,7 @@ def test_send_mail_uses_resend_when_provider_is_resend(
         }
     )
 
+
 def test_send_mail_uses_smtp_even_when_resend_api_key_set(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -122,10 +147,18 @@ def test_send_mail_uses_smtp_even_when_resend_api_key_set(
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.resend_api_key", "re_leftover_key"
     )
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_host", "127.0.0.1")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_port", 1025)
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_user", "")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_password", "")
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_host", "127.0.0.1"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_port", 1025
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_user", ""
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_password", ""
+    )
     monkeypatch.setattr(
         "app.infrastructure.email.providers.smtp.settings.email_from",
         "taskman@localhost",
@@ -140,12 +173,15 @@ def test_send_mail_uses_smtp_even_when_resend_api_key_set(
         patch(
             "app.infrastructure.email.providers.smtp.smtplib.SMTP", return_value=smtp_cm
         ) as smtp_cls,
-        patch("app.infrastructure.email.providers.resend.resend.Emails.send") as resend_send,
+        patch(
+            "app.infrastructure.email.providers.resend.resend.Emails.send"
+        ) as resend_send,
     ):
         send_mail(to="to@example.com", subject="Hello", html="<p>Body text</p>")
 
     smtp_cls.assert_called_once()
     resend_send.assert_not_called()
+
 
 def test_send_mail_skips_when_email_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
     """When send_mail() is called while email is disabled.
@@ -154,12 +190,15 @@ def test_send_mail_skips_when_email_disabled(monkeypatch: pytest.MonkeyPatch) ->
 
     with (
         patch("app.infrastructure.email.providers.smtp.smtplib.SMTP") as smtp_cls,
-        patch("app.infrastructure.email.providers.resend.resend.Emails.send") as resend_send,
+        patch(
+            "app.infrastructure.email.providers.resend.resend.Emails.send"
+        ) as resend_send,
     ):
         send_mail(to="to@example.com", subject="Hello", html="<p>Body text</p>")
 
     smtp_cls.assert_not_called()
     resend_send.assert_not_called()
+
 
 def test_send_mail_swallows_smtp_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     """When send_mail() encounters an SMTP OSError.
@@ -168,17 +207,29 @@ def test_send_mail_swallows_smtp_errors(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(
         "app.infrastructure.email.mails.settings.email_provider", EmailProvider.SMTP
     )
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_host", "smtp.example.com")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_port", 587)
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_user", "user@example.com")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.smtp_password", "secret")
-    monkeypatch.setattr("app.infrastructure.email.providers.smtp.settings.email_from", "from@example.com")
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_host", "smtp.example.com"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_port", 587
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_user", "user@example.com"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.smtp_password", "secret"
+    )
+    monkeypatch.setattr(
+        "app.infrastructure.email.providers.smtp.settings.email_from",
+        "from@example.com",
+    )
 
     with patch(
         "app.infrastructure.email.providers.smtp.smtplib.SMTP",
         side_effect=OSError("SMTP down"),
     ):
         send_mail(to="to@example.com", subject="Hello", html="<p>Body text</p>")
+
 
 def test_email_settings_require_resend_key_when_enabled() -> None:
     """When EmailSettings enables the Resend provider without an API key.
@@ -190,6 +241,7 @@ def test_email_settings_require_resend_key_when_enabled() -> None:
             email_provider=EmailProvider.RESEND,
             resend_api_key="",
         )
+
 
 def test_email_settings_allow_empty_resend_key_for_smtp() -> None:
     """When EmailSettings enables SMTP with an empty Resend API key.

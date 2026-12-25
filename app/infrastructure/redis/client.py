@@ -111,7 +111,9 @@ class RedisClients:
 
 redis_clients = RedisClients(
     cache=RedisClient(settings.redis_cache_url, role="cache"),
-    rate_limit=RedisClient(settings.redis_rate_limit_url, role="rate_limit", with_scripts=True),
+    rate_limit=RedisClient(
+        settings.redis_rate_limit_url, role="rate_limit", with_scripts=True
+    ),
     registration=RedisClient(settings.redis_registration_url, role="registration"),
 )
 rc = redis_clients

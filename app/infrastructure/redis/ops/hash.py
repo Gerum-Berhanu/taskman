@@ -32,8 +32,6 @@ class HashOpsMixin:
             return None
         return {str(k): str(v) for k, v in data.items()}
 
-    async def hincrby(
-        self: RedisConn, key: str, field: str, amount: int = 1
-    ) -> int:
+    async def hincrby(self: RedisConn, key: str, field: str, amount: int = 1) -> int:
         """Atomically increment a hash integer field; returns the new value."""
         return int(await self.get_client.hincrby(key, field, amount))

@@ -35,6 +35,7 @@ def test_register_and_reject_duplicate_email(client: TestClient) -> None:
     assert duplicate.status_code == 409
     assert duplicate.json()["detail"] == "Account with this email already exists"
 
+
 def test_start_registration_returns_202_ticket(client: TestClient) -> None:
     """When POST /auth/register starts registration for a new email.
     Then 202 returns a registration ID and prompts for the emailed verification code."""
@@ -44,6 +45,7 @@ def test_start_registration_returns_202_ticket(client: TestClient) -> None:
     assert body["message"] == "Check your email for a verification code"
     assert body["data"]["registration_id"]
 
+
 def test_verify_registration_creates_user_and_allows_login(client: TestClient) -> None:
     """When POST /auth/register/verify receives the correct OTP.
     Then 201 creates the user and the new credentials can log in."""
@@ -51,6 +53,7 @@ def test_verify_registration_creates_user_and_allows_login(client: TestClient) -
 
     assert user["email"] == "otp-ok@example.com"
     assert login(client, email="otp-ok@example.com")
+
 
 def test_verify_rejects_bad_otp(client: TestClient) -> None:
     """When POST /auth/register/verify receives the wrong OTP for a pending ticket.
@@ -72,6 +75,7 @@ def test_verify_rejects_bad_otp(client: TestClient) -> None:
     assert response.status_code == 400, response.text
     assert response.json()["detail"] == "Invalid or expired registration code"
 
+
 def test_verify_rejects_unknown_ticket(client: TestClient) -> None:
     """When POST /auth/register/verify receives an unknown registration ID.
     Then 400 Invalid or expired registration code is returned."""
@@ -86,6 +90,7 @@ def test_verify_rejects_unknown_ticket(client: TestClient) -> None:
 
     assert response.status_code == 400, response.text
     assert response.json()["detail"] == "Invalid or expired registration code"
+
 
 def test_start_rejects_duplicate_email_after_verify(client: TestClient) -> None:
     """When POST /auth/register uses an email that already completed verification.
@@ -106,6 +111,7 @@ def test_start_rejects_duplicate_email_after_verify(client: TestClient) -> None:
 
     assert duplicate.status_code == 409, duplicate.text
     assert duplicate.json()["detail"] == "Account with this email already exists"
+
 
 def test_attempts_exceeded_clears_ticket(client: TestClient) -> None:
     """When POST /auth/register/verify exceeds the ticket's wrong-OTP attempt limit.
@@ -138,6 +144,7 @@ def test_attempts_exceeded_clears_ticket(client: TestClient) -> None:
     assert exceeded.status_code == 400, exceeded.text
     assert exceeded.json()["detail"] == "Registration attempts exceeded"
 
+
 def test_verify_redis_failure_is_503(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -164,11 +171,13 @@ def test_verify_redis_failure_is_503(
     assert response.status_code == 503, response.text
     assert response.json()["detail"] == "Service temporarily unavailable"
 
+
 def test_start_broker_publish_failure_is_503(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """When POST /auth/register cannot publish the OTP email job.
     Then 503 Service temporarily unavailable is returned."""
+
     def boom(*_args, **_kwargs):
         raise OperationalError("broker down")
 
@@ -185,6 +194,7 @@ def test_start_broker_publish_failure_is_503(
 
     assert response.status_code == 503, response.text
     assert response.json()["detail"] == "Service temporarily unavailable"
+
 
 def test_verify_welcome_broker_failure_still_201(
     client: TestClient,
@@ -218,6 +228,7 @@ def test_verify_welcome_broker_failure_still_201(
     assert body["data"]["email"] == "otp-welcome-broker@example.com"
     assert any("after_commit_failed" in record.message for record in caplog.records)
 
+
 def test_register_allows_any_domain_when_allowlist_empty(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -247,6 +258,7 @@ def test_register_allows_any_domain_when_allowlist_empty(
     assert body["data"]["registration_id"] == str(registration_id)
     create_pending.assert_awaited_once()
 
+
 def test_register_allows_domain_on_allowlist(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -275,6 +287,7 @@ def test_register_allows_domain_on_allowlist(
     assert body["message"]
     assert body["data"]["registration_id"] == str(registration_id)
     create_pending.assert_awaited_once()
+
 
 def test_register_rejects_domain_outside_allowlist(
     client: TestClient, monkeypatch: pytest.MonkeyPatch

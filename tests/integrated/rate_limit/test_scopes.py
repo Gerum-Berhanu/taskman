@@ -42,9 +42,7 @@ def _flush_rate_limit_keys() -> None:
 
 
 @pytest.fixture
-def enable_rate_limits(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def enable_rate_limits(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """Turn limiting on only for tests that request this fixture (after Redis is up)."""
     monkeypatch.setattr(settings, "rate_limit_enabled", True)
     _flush_rate_limit_keys()
@@ -180,14 +178,10 @@ def test_domain_write_routes_share_budget(
     _flush_rate_limit_keys()
 
     workspace = create_workspace(client, headers)
-    created = post_tasks(
-        client, workspace["id"], headers, [{"title": "One"}]
-    )
+    created = post_tasks(client, workspace["id"], headers, [{"title": "One"}])
     assert created.status_code == 201, created.text
 
-    blocked = post_tasks(
-        client, workspace["id"], headers, [{"title": "Two"}]
-    )
+    blocked = post_tasks(client, workspace["id"], headers, [{"title": "Two"}])
     _assert_rate_limited(blocked)
 
 
@@ -205,9 +199,7 @@ def test_domain_read_separate_from_domain_write(
     _flush_rate_limit_keys()
 
     workspace = create_workspace(client, headers)
-    blocked_write = post_tasks(
-        client, workspace["id"], headers, [{"title": "Blocked"}]
-    )
+    blocked_write = post_tasks(client, workspace["id"], headers, [{"title": "Blocked"}])
     _assert_rate_limited(blocked_write)
 
     listed = client.get("/workspaces", headers=headers)
@@ -224,7 +216,9 @@ def test_domain_export_separate_from_domain_write(
     monkeypatch.setattr(_dep_instance(DomainWriteLimit), "limit", 1)
     monkeypatch.setattr(_dep_instance(DomainExportLimit), "limit", 1)
 
-    async def fake_run(*, workspace_id, to_email: str, actor_id: str | None = None) -> None:
+    async def fake_run(
+        *, workspace_id, to_email: str, actor_id: str | None = None
+    ) -> None:
         return None
 
     monkeypatch.setattr("app.tasks.jobs.run_tasks_export", fake_run)
@@ -235,9 +229,7 @@ def test_domain_export_separate_from_domain_write(
 
     workspace = create_workspace(client, headers)
 
-    blocked_write = post_tasks(
-        client, workspace["id"], headers, [{"title": "Blocked"}]
-    )
+    blocked_write = post_tasks(client, workspace["id"], headers, [{"title": "Blocked"}])
     _assert_rate_limited(blocked_write)
 
     # Export uses domain.export, not domain.write.

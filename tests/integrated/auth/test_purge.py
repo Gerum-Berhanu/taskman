@@ -60,9 +60,7 @@ async def _purge_expired() -> int:
     session_factory = app.state.test_session_factory
     async with session_factory() as session, UnitOfWork(session):
         result = await session.exec(
-            delete(ClientSession).where(
-                col(ClientSession.expires_at) <= utcnow()
-            )
+            delete(ClientSession).where(col(ClientSession.expires_at) <= utcnow())
         )
         return result.rowcount or 0
 

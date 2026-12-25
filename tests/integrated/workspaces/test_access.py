@@ -34,7 +34,9 @@ def test_workspace_access_errors_do_not_enumerate(client: TestClient) -> None:
     assert stranger_on_real.status_code == 403
     assert stranger_on_missing.status_code == 403
     assert owner_on_missing.status_code == 403
-    assert stranger_on_real.json() == stranger_on_missing.json() == owner_on_missing.json()
+    assert (
+        stranger_on_real.json() == stranger_on_missing.json() == owner_on_missing.json()
+    )
     assert stranger_on_real.json()["detail"] == FORBIDDEN_DETAIL
 
     # Member + missing task still 404 (not an enumeration of workspaces)

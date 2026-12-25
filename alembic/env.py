@@ -16,10 +16,8 @@ from app.core.config import settings
 # access to the values within the .ini file in use.
 config = context.config
 # Alembic uses a sync driver: aiosqlite -> sqlite, asyncpg -> psycopg (v3).
-sync_database_url = (
-    settings.database_url
-    .replace("+aiosqlite", "")
-    .replace("+asyncpg", "+psycopg")
+sync_database_url = settings.database_url.replace("+aiosqlite", "").replace(
+    "+asyncpg", "+psycopg"
 )
 config.set_main_option("sqlalchemy.url", sync_database_url)
 

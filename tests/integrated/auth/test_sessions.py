@@ -19,6 +19,7 @@ def test_list_sessions_requires_auth(client: TestClient) -> None:
     # HTTPBearer missing-credentials detail (not InvalidTokenError).
     assert response.json()["detail"] == "Not authenticated"
 
+
 def test_list_sessions_marks_current_and_stores_metadata(client: TestClient) -> None:
     """When GET /auth/sessions is called from one of two device sessions.
     Then 200 marks the caller current and returns user-agent and IP metadata."""
@@ -40,6 +41,7 @@ def test_list_sessions_marks_current_and_stores_metadata(client: TestClient) -> 
         assert row["user_agent"] == "taskman-test-agent/1.0"
         assert row["ip_address"]
 
+
 def test_delete_session_revokes_other_device(client: TestClient) -> None:
     """When DELETE /auth/sessions/{session_id} targets another device session.
     Then 204 revokes that device while the current session still refreshes."""
@@ -58,6 +60,7 @@ def test_delete_session_revokes_other_device(client: TestClient) -> None:
     assert_unauthorized(refresh(client, first["refresh_token"]))
     assert refresh(client, second["refresh_token"]).status_code == 200
 
+
 def test_delete_session_current_clears_refresh_cookie(client: TestClient) -> None:
     """When DELETE /auth/sessions/{session_id} targets the current session.
     Then 204 revokes its refresh token and clears the refresh session."""
@@ -69,6 +72,7 @@ def test_delete_session_current_clears_refresh_cookie(client: TestClient) -> Non
     deleted = delete_session(client, tokens["access_token"], current_id)
     assert deleted.status_code == 204
     assert_unauthorized(refresh(client, tokens["refresh_token"]))
+
 
 def test_delete_session_other_users_is_not_found(client: TestClient) -> None:
     """When DELETE /auth/sessions/{session_id} targets another user's session.

@@ -27,6 +27,7 @@ def test_refresh_without_cookie_is_unauthorized(client: TestClient) -> None:
     client.cookies.clear()
     assert_unauthorized(refresh(client))
 
+
 def test_refresh_rotates_tokens(client: TestClient) -> None:
     """When POST /auth/refresh uses an active refresh cookie.
     Then 200 rotates access and refresh tokens, and the old refresh returns 401."""
@@ -51,6 +52,7 @@ def test_refresh_rotates_tokens(client: TestClient) -> None:
     # Old refresh is no longer active
     assert_unauthorized(refresh(client, old_refresh))
 
+
 def test_refresh_reuse_deletes_session(client: TestClient) -> None:
     """When POST /auth/refresh reuses the old cookie after rotation.
     Then 401 revokes the session and its successor refresh token."""
@@ -68,12 +70,14 @@ def test_refresh_reuse_deletes_session(client: TestClient) -> None:
     # Previously valid successor is dead with the session
     assert_unauthorized(refresh(client, new_refresh))
 
+
 def test_refresh_rejects_malformed_token(client: TestClient) -> None:
     """When POST /auth/refresh receives malformed refresh cookie values.
     Then each request returns 401 Could not validate credentials."""
     register(client)
     assert_unauthorized(refresh(client, "not-a-valid-refresh-token"))
     assert_unauthorized(refresh(client, "not-a-uuid.still-invalid"))
+
 
 def test_refresh_rejects_expired_session(client: TestClient) -> None:
     """When POST /auth/refresh uses a token for an expired session.
@@ -82,6 +86,7 @@ def test_refresh_rejects_expired_session(client: TestClient) -> None:
     tokens = login_tokens(client)
     expire_session_for_refresh(tokens["refresh_token"])
     assert_unauthorized(refresh(client, tokens["refresh_token"]))
+
 
 def test_refresh_inactive_user_deletes_session(client: TestClient) -> None:
     """When an inactive user calls POST /auth/refresh, then is reactivated.
@@ -97,6 +102,7 @@ def test_refresh_inactive_user_deletes_session(client: TestClient) -> None:
     # Session was deleted: even after reactivation the old refresh stays dead
     activate_user(user_id)
     assert_unauthorized(refresh(client, refresh_token))
+
 
 def test_refresh_ignores_missing_or_wrong_device_cookie(client: TestClient) -> None:
     """When POST /auth/refresh has a missing or mismatched device cookie.

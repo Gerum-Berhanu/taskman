@@ -47,19 +47,13 @@ def test_summary_counts_mixed_statuses(client: TestClient) -> None:
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
 
-    pending = post_tasks(
-        client, workspace_id, headers, [{"title": "Pending one"}]
-    )
+    pending = post_tasks(client, workspace_id, headers, [{"title": "Pending one"}])
     assert pending.status_code == 201, pending.text
 
-    pending_two = post_tasks(
-        client, workspace_id, headers, [{"title": "Pending two"}]
-    )
+    pending_two = post_tasks(client, workspace_id, headers, [{"title": "Pending two"}])
     assert pending_two.status_code == 201, pending_two.text
 
-    in_progress = post_tasks(
-        client, workspace_id, headers, [{"title": "In progress"}]
-    )
+    in_progress = post_tasks(client, workspace_id, headers, [{"title": "In progress"}])
     assert in_progress.status_code == 201, in_progress.text
     patched = client.patch(
         tasks_url(workspace_id, in_progress.json()[0]["id"]),
@@ -68,9 +62,7 @@ def test_summary_counts_mixed_statuses(client: TestClient) -> None:
     )
     assert patched.status_code == 200, patched.text
 
-    completed = post_tasks(
-        client, workspace_id, headers, [{"title": "Done"}]
-    )
+    completed = post_tasks(client, workspace_id, headers, [{"title": "Done"}])
     assert completed.status_code == 201, completed.text
     done = client.patch(
         tasks_url(workspace_id, completed.json()[0]["id"]),
@@ -134,9 +126,7 @@ def test_summary_tracks_create_update_delete(client: TestClient) -> None:
     assert empty.status_code == 200
     assert empty.json()["total"] == 0
 
-    created = post_tasks(
-        client, workspace_id, headers, [{"title": "Track me"}]
-    )
+    created = post_tasks(client, workspace_id, headers, [{"title": "Track me"}])
     assert created.status_code == 201, created.text
     task_id = created.json()[0]["id"]
 
@@ -210,9 +200,7 @@ def test_summary_succeeds_when_cache_backend_errors(
     headers = login(client)
     workspace_id = create_workspace(client, headers)["id"]
 
-    created = post_tasks(
-        client, workspace_id, headers, [{"title": "Still counted"}]
-    )
+    created = post_tasks(client, workspace_id, headers, [{"title": "Still counted"}])
     assert created.status_code == 201, created.text
 
     monkeypatch.setattr(
@@ -246,13 +234,9 @@ def test_mutation_calls_cache_invalidation(
     workspace_id = create_workspace(client, headers)["id"]
 
     invalidate_mock = AsyncMock()
-    monkeypatch.setattr(
-        "app.tasks.service.invalidate_summary_cache", invalidate_mock
-    )
+    monkeypatch.setattr("app.tasks.service.invalidate_summary_cache", invalidate_mock)
 
-    created = post_tasks(
-        client, workspace_id, headers, [{"title": "Invalidate me"}]
-    )
+    created = post_tasks(client, workspace_id, headers, [{"title": "Invalidate me"}])
     assert created.status_code == 201, created.text
     task_id = created.json()[0]["id"]
 

@@ -56,10 +56,9 @@ def test_workspace_task_crud(client: TestClient) -> None:
     assert updated.json()["title"] == "Updated task"
     assert updated.json()["status"] == "completed"
     assert updated.json()["updated_at"] is not None
-    assert (
-        updated.json()["updated_at"].endswith("Z")
-        or updated.json()["updated_at"].endswith("+00:00")
-    )
+    assert updated.json()["updated_at"].endswith("Z") or updated.json()[
+        "updated_at"
+    ].endswith("+00:00")
 
     deleted = delete_tasks(client, workspace_id, headers, [task_id])
     assert deleted.status_code == 204
@@ -68,6 +67,7 @@ def test_workspace_task_crud(client: TestClient) -> None:
     missing = client.get(tasks_url(workspace_id, task_id), headers=headers)
     assert missing.status_code == 404
     assert missing.json()["detail"] == "Task not found"
+
 
 def test_missing_task_update_404_delete_ignores_unknown(
     client: TestClient,
@@ -91,12 +91,14 @@ def test_missing_task_update_404_delete_ignores_unknown(
     assert updated.json()["detail"] == "Task not found"
     assert deleted.status_code == 204
 
+
 def test_protected_tasks_require_authentication(client: TestClient) -> None:
     """When GET /workspaces/{workspace_id}/tasks without authentication.
     Then 401 is returned."""
     response = client.get(tasks_url(str(uuid4())))
 
     assert response.status_code == 401
+
 
 def test_reject_empty_workspace_name_and_task_title(client: TestClient) -> None:
     """When workspace create or task create/update receives an empty required name or title.
@@ -114,14 +116,10 @@ def test_reject_empty_workspace_name_and_task_title(client: TestClient) -> None:
     workspace = create_workspace(client, headers)
     workspace_id = workspace["id"]
 
-    empty_create = post_tasks(
-        client, workspace_id, headers, [{"title": ""}]
-    )
+    empty_create = post_tasks(client, workspace_id, headers, [{"title": ""}])
     assert empty_create.status_code == 422
 
-    created = post_tasks(
-        client, workspace_id, headers, [{"title": "Valid"}]
-    )
+    created = post_tasks(client, workspace_id, headers, [{"title": "Valid"}])
     assert created.status_code == 201, created.text
     task_id = created.json()[0]["id"]
 
@@ -131,6 +129,7 @@ def test_reject_empty_workspace_name_and_task_title(client: TestClient) -> None:
         headers=headers,
     )
     assert empty_update.status_code == 422
+
 
 def test_reject_oversized_email_and_task_description(client: TestClient) -> None:
     # Valid-looking shape but over the 254-char cap (and EmailStr length rules).

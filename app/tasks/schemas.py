@@ -15,9 +15,7 @@ class TaskStatus(StrEnum):
     completed = "completed"
 
 
-_ASSIGNEE_DESCRIPTION = (
-    "Must be a workspace member when set; null means unassigned"
-)
+_ASSIGNEE_DESCRIPTION = "Must be a workspace member when set; null means unassigned"
 
 
 class TaskCreate(BaseModel):
@@ -31,14 +29,12 @@ class TaskCreate(BaseModel):
 
 
 TaskCreateBatch = Annotated[
-    list[TaskCreate],
-    Field(min_length=1, max_length=settings.task_bulk_max_items)
+    list[TaskCreate], Field(min_length=1, max_length=settings.task_bulk_max_items)
 ]
 
 
 TaskDeleteBatch = Annotated[
-    list[UUID4],
-    Field(min_length=1, max_length=settings.task_bulk_max_items)
+    list[UUID4], Field(min_length=1, max_length=settings.task_bulk_max_items)
 ]
 
 

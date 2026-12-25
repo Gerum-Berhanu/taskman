@@ -28,6 +28,7 @@ def test_logout_deletes_session(client: TestClient) -> None:
 
     assert_unauthorized(refresh(client, tokens["refresh_token"]))
 
+
 def test_logout_reuse_deletes_session(client: TestClient) -> None:
     """When POST /auth/logout reuses a retired refresh cookie.
     Then 401 revokes the session and its successor refresh token."""
@@ -44,6 +45,7 @@ def test_logout_reuse_deletes_session(client: TestClient) -> None:
 
     # Previously valid successor is dead with the session
     assert_unauthorized(refresh(client, new_refresh))
+
 
 def test_logout_all_keeps_current_session(client: TestClient) -> None:
     """When DELETE /auth/sessions uses one of two active refresh cookies.
@@ -75,6 +77,7 @@ def test_logout_all_keeps_current_session(client: TestClient) -> None:
     assert still_ok.status_code == 200, still_ok.text
     assert_unauthorized(_refresh_with_only(client, session_b["refresh_token"]))
 
+
 def test_logout_all_reuse_deletes_session(client: TestClient) -> None:
     """When DELETE /auth/sessions reuses a retired refresh cookie.
     Then 401 kills only that session while another live session still refreshes."""
@@ -96,6 +99,7 @@ def test_logout_all_reuse_deletes_session(client: TestClient) -> None:
     # Other live sessions are untouched (parity with single-session reuse)
     still_ok = _refresh_with_only(client, other_session["refresh_token"])
     assert still_ok.status_code == 200, still_ok.text
+
 
 def test_logout_clears_refresh_but_keeps_device_cookie(client: TestClient) -> None:
     """When POST /auth/logout is followed by another login on the same device.

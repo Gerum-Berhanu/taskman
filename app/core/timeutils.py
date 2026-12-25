@@ -30,16 +30,12 @@ class UTCDateTime(TypeDecorator):
     impl = DateTime(timezone=True)
     cache_ok = True
 
-    def process_bind_param(
-        self, value: datetime | None, dialect
-    ) -> datetime | None:
+    def process_bind_param(self, value: datetime | None, dialect) -> datetime | None:
         if value is None:
             return None
         return ensure_utc(value)
 
-    def process_result_value(
-        self, value: datetime | None, dialect
-    ) -> datetime | None:
+    def process_result_value(self, value: datetime | None, dialect) -> datetime | None:
         if value is None:
             return None
         return ensure_utc(value)

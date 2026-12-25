@@ -36,6 +36,7 @@ def test_login_and_read_current_user(client: TestClient) -> None:
     # Timezone-aware UTC (Z or +00:00), not a naive local timestamp
     assert body["created_at"].endswith("Z") or body["created_at"].endswith("+00:00")
 
+
 def test_login_rejects_invalid_password(client: TestClient) -> None:
     """When POST /auth/login for a registered user with the wrong password.
     Then 401 Incorrect email or password with a Bearer challenge."""
@@ -50,6 +51,7 @@ def test_login_rejects_invalid_password(client: TestClient) -> None:
     assert response.json()["detail"] == "Incorrect email or password"
     assert response.headers["www-authenticate"] == "Bearer"
 
+
 def test_current_user_rejects_invalid_token(client: TestClient) -> None:
     """When GET /auth/me with an invalid bearer token.
     Then 401 Could not validate credentials with a Bearer challenge."""
@@ -62,6 +64,7 @@ def test_current_user_rejects_invalid_token(client: TestClient) -> None:
     assert response.json()["detail"] == "Could not validate credentials"
     assert response.headers["www-authenticate"] == "Bearer"
 
+
 def test_login_sets_httponly_refresh_and_device_cookies(client: TestClient) -> None:
     """When POST /auth/login uses valid registered-user credentials.
     Then 200 returns an access token and sets HttpOnly refresh and device cookies."""
@@ -70,6 +73,7 @@ def test_login_sets_httponly_refresh_and_device_cookies(client: TestClient) -> N
     assert tokens["refresh_token"]
     assert tokens["access_token"]
     assert tokens["device_id"]
+
 
 def test_inactive_user_cannot_login_refresh_or_use_access(
     client: TestClient,
@@ -97,6 +101,7 @@ def test_inactive_user_cannot_login_refresh_or_use_access(
         client.get("/auth/me", headers=auth_header(tokens["access_token"]))
     )
 
+
 def test_access_rejects_invalid_jwt_sub(client: TestClient) -> None:
     """When GET /auth/me uses a JWT with a non-UUID subject or a corrupted signature.
     Then 401 Could not validate credentials is returned."""
@@ -114,6 +119,7 @@ def test_access_rejects_invalid_jwt_sub(client: TestClient) -> None:
         client.get("/auth/me", headers=auth_header(tokens["access_token"] + "x"))
     )
 
+
 def test_relogin_same_device_replaces_session(client: TestClient) -> None:
     """When the same device logs in twice.
     Then the device ID is reused, the first refresh is revoked, and the second refresh works."""
@@ -126,6 +132,7 @@ def test_relogin_same_device_replaces_session(client: TestClient) -> None:
     assert_unauthorized(refresh(client, first["refresh_token"]))
     assert refresh(client, second["refresh_token"]).status_code == 200
 
+
 def test_cleared_device_cookie_allows_parallel_sessions(client: TestClient) -> None:
     """When the device cookie is cleared before a second login.
     Then distinct device sessions are created and both refresh tokens work."""
@@ -137,6 +144,7 @@ def test_cleared_device_cookie_allows_parallel_sessions(client: TestClient) -> N
     assert first["device_id"] != second["device_id"]
     assert refresh(client, first["refresh_token"]).status_code == 200
     assert refresh(client, second["refresh_token"]).status_code == 200
+
 
 def test_login_evicts_least_recently_refreshed_session(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
