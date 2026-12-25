@@ -20,8 +20,8 @@ from app.tasks.schemas import (
     TaskSummaryRead,
     TaskUpdate,
 )
-from app.workspace_members.schemas import WorkspaceMemberRole
 from app.workspace_members.dependencies import RequireRole
+from app.workspace_members.schemas import WorkspaceMemberRole
 
 router = APIRouter(
     prefix="/workspaces/{workspace_id}/tasks",

@@ -3,7 +3,6 @@ from uuid import UUID, uuid4
 from fastapi.testclient import TestClient
 
 from tests.integrated.helpers import (
-    FORBIDDEN_DETAIL,
     PASSWORD,
     create_workspace,
     delete_tasks,

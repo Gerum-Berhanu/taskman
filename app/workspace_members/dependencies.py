@@ -11,7 +11,6 @@ from app.workspace_members import service as members_service
 from app.workspace_members.schemas import WorkspaceMemberRole
 from app.workspaces.exceptions import WorkspaceForbiddenError
 
-
 _ROLE_RANK: dict[WorkspaceMemberRole, int] = {
     WorkspaceMemberRole.VIEWER: 1,
     WorkspaceMemberRole.EDITOR: 2,

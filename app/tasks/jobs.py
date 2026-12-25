@@ -17,7 +17,6 @@ from app.observability.events.ops import TASK_EXPORT_FAILED, TASK_EXPORT_SENT
 from app.observability.log_event import EventLogger
 from app.tasks.models import Task
 
-
 logger = EventLogger(__name__)
 CSV_COLUMNS = (
     "id",

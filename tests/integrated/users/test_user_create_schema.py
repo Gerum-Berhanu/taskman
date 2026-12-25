@@ -4,9 +4,9 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import settings
+from app.users.exceptions import InvalidEmailDomainError
 from app.users.schemas import UserBase, UserCreate
 from app.users.service import _assert_email_domain_allowed
-from app.users.exceptions import InvalidEmailDomainError
 
 
 def test_user_create_email_schema_unrestricted_when_allowlist_empty(

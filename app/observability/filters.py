@@ -1,7 +1,7 @@
 """Logging filters attached to handlers."""
 
-from enum import StrEnum
 import logging
+from enum import StrEnum
 
 from app.core.request_context import request_id_ctx
 

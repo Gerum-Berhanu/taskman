@@ -7,16 +7,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel.sql.expression import select
 
 from app.auth import router as auth
-from app.tasks import router as tasks
-from app.workspaces import router as workspaces
 from app.core.config import settings
-from app.infrastructure.database.dependencies import SessionDep
 from app.exceptions import ServiceUnavailableError, register_exception_handlers
-from app.middleware.registry import register_middlewares
+from app.infrastructure.database.dependencies import SessionDep
 from app.infrastructure.database.session import engine
 from app.infrastructure.redis.client import rc
+from app.middleware.registry import register_middlewares
 from app.observability.setup import setup_logging
-
+from app.tasks import router as tasks
+from app.workspaces import router as workspaces
 
 setup_logging()
 

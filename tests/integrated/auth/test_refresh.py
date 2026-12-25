@@ -2,7 +2,11 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 
-from tests.integrated.conftest import activate_user, deactivate_user, expire_session_for_refresh
+from tests.integrated.conftest import (
+    activate_user,
+    deactivate_user,
+    expire_session_for_refresh,
+)
 from tests.integrated.helpers import (
     _DEVICE_COOKIE,
     assert_httponly_refresh_cookie,

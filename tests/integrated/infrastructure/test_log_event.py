@@ -6,49 +6,45 @@ from logging import INFO
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.observability.events.domain import TASKS_CREATED, TASK_UPDATED
-from app.observability.log_event import EventLogger
 from app.infrastructure.database.unit_of_work import UnitOfWork
-
+from app.main import app
+from app.observability.events.domain import TASK_UPDATED, TASKS_CREATED
+from app.observability.log_event import EventLogger
 
 logger = EventLogger(__name__)
 
 
 async def _queue_deferred_then_commit() -> None:
     session_factory = app.state.test_session_factory
-    async with session_factory() as session:
-        async with UnitOfWork(session) as uow:
-            logger.info(
-                TASKS_CREATED,
-                after_commit=uow,
-                task_id="t-commit",
-            )
+    async with session_factory() as session, UnitOfWork(session) as uow:
+        logger.info(
+            TASKS_CREATED,
+            after_commit=uow,
+            task_id="t-commit",
+        )
 
 
 async def _queue_deferred_then_rollback() -> None:
     session_factory = app.state.test_session_factory
-    async with session_factory() as session:
-        async with UnitOfWork(session) as uow:
-            logger.info(
-                TASKS_CREATED,
-                after_commit=uow,
-                task_id="t-rollback",
-            )
-            raise RuntimeError("force rollback")
+    async with session_factory() as session, UnitOfWork(session) as uow:
+        logger.info(
+            TASKS_CREATED,
+            after_commit=uow,
+            task_id="t-rollback",
+        )
+        raise RuntimeError("force rollback")
 
 
 async def _immediate_and_deferred_then_rollback() -> None:
     session_factory = app.state.test_session_factory
-    async with session_factory() as session:
-        async with UnitOfWork(session) as uow:
-            logger.info(TASK_UPDATED, task_id="t-immediate")
-            logger.info(
-                TASKS_CREATED,
-                after_commit=uow,
-                task_id="t-deferred",
-            )
-            raise RuntimeError("force rollback")
+    async with session_factory() as session, UnitOfWork(session) as uow:
+        logger.info(TASK_UPDATED, task_id="t-immediate")
+        logger.info(
+            TASKS_CREATED,
+            after_commit=uow,
+            task_id="t-deferred",
+        )
+        raise RuntimeError("force rollback")
 
 
 def test_log_event_after_commit_emits_on_successful_commit(
@@ -71,9 +67,11 @@ def test_log_event_after_commit_skips_on_rollback(
 ) -> None:
     """When EventLogger queues TASKS_CREATED before a unit-of-work rollback.
     Then no deferred TASKS_CREATED event is logged."""
-    with caplog.at_level(INFO, logger=__name__):
-        with pytest.raises(RuntimeError, match="force rollback"):
-            asyncio.run(_queue_deferred_then_rollback())
+    with (
+        caplog.at_level(INFO, logger=__name__),
+        pytest.raises(RuntimeError, match="force rollback"),
+    ):
+        asyncio.run(_queue_deferred_then_rollback())
 
     assert not any(TASKS_CREATED in r.message for r in caplog.records)
 
@@ -84,9 +82,11 @@ def test_immediate_log_event_still_emits_when_uow_rolls_back(
 ) -> None:
     """When immediate and deferred events are recorded before a unit-of-work rollback.
     Then the immediate TASK_UPDATED event is logged and deferred TASKS_CREATED is skipped."""
-    with caplog.at_level(INFO, logger=__name__):
-        with pytest.raises(RuntimeError, match="force rollback"):
-            asyncio.run(_immediate_and_deferred_then_rollback())
+    with (
+        caplog.at_level(INFO, logger=__name__),
+        pytest.raises(RuntimeError, match="force rollback"),
+    ):
+        asyncio.run(_immediate_and_deferred_then_rollback())
 
     assert any(TASK_UPDATED in r.message for r in caplog.records)
     assert not any(TASKS_CREATED in r.message for r in caplog.records)

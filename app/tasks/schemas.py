@@ -1,6 +1,6 @@
 """Pydantic request and response schemas for tasks."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import UUID4, BaseModel, Field, field_validator
@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.core.timeutils import UtcDatetime
 
 
-class TaskStatus(str, Enum):
+class TaskStatus(StrEnum):
     pending = "pending"
     in_progress = "in_progress"
     completed = "completed"

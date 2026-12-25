@@ -1,15 +1,14 @@
 """Centralized logging setup."""
 
 import logging
-from logging.handlers import TimedRotatingFileHandler
-from pathlib import Path
 import sys
 import time
+from logging.handlers import TimedRotatingFileHandler
+from pathlib import Path
 
 from app.core.config import settings
 from app.observability.filters import CategoryFilter, RequestIdFilter
 from app.observability.formatters import DefaultFormatter, JsonFormatter
-
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _LOG_DIR = _PROJECT_ROOT / "logs"

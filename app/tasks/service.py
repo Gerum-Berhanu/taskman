@@ -5,7 +5,8 @@ from uuid import UUID
 
 from celery.exceptions import OperationalError
 from pydantic import ValidationError
-from sqlmodel import col, delete as sql_delete, func, insert, select
+from sqlmodel import col, func, insert, select
+from sqlmodel import delete as sql_delete
 
 from app.core.request_context import current_user_id_ctx
 from app.core.timeutils import utcnow
@@ -13,22 +14,21 @@ from app.exceptions import ServiceUnavailableError
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.observability.events.domain import (
     CACHE_BACKEND_ERROR,
+    TASK_UPDATED,
     TASKS_CREATED,
     TASKS_DELETED,
-    TASK_UPDATED,
 )
 from app.observability.log_event import EventLogger
+from app.tasks.exceptions import AssigneeNotInWorkspaceError, TaskNotFoundError
 from app.tasks.internal.summary_cache import (
     get_cached_summary,
     invalidate_summary_cache,
     set_cached_summary,
 )
-from app.tasks.exceptions import AssigneeNotInWorkspaceError, TaskNotFoundError
 from app.tasks.jobs import export_workspace_tasks
 from app.tasks.models import Task
 from app.tasks.schemas import TaskCreate, TaskRead, TaskSummaryRead, TaskUpdate
 from app.workspace_members import service as members_service
-
 
 logger = EventLogger(__name__)
 

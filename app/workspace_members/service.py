@@ -22,7 +22,6 @@ from app.workspace_members.schemas import (
 from app.workspaces.exceptions import WorkspaceForbiddenError
 from app.workspaces.models import Workspace
 
-
 logger = EventLogger(__name__)
 
 

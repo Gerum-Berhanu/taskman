@@ -1,11 +1,11 @@
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import UUID4, BaseModel
 
 from app.core.timeutils import UtcDatetime
 
 
-class WorkspaceMemberRole(str, Enum):
+class WorkspaceMemberRole(StrEnum):
     OWNER = "owner"
     EDITOR = "editor"
     VIEWER = "viewer"

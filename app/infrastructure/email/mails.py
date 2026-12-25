@@ -10,7 +10,6 @@ from app.infrastructure.email.providers.registry import ProviderRegistry
 from app.observability.events.infra import EMAIL_SEND_FAILED, EMAIL_SENT, EMAIL_SKIPPED
 from app.observability.log_event import EventLogger
 
-
 logger = EventLogger(__name__)
 
 # Transport failures only; programming errors in callers still propagate.

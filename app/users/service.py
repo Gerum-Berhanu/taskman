@@ -19,11 +19,6 @@ from app.users.exceptions import (
     RegistrationOtpAttemptsExceededError,
     RegistrationOtpInvalidError,
 )
-from app.users.jobs import (
-    send_registration_otp_email_task,
-    send_welcome_email_task,
-)
-from app.users.models import User
 from app.users.internal.email_domains import is_email_domain_allowed
 from app.users.internal.passwords import get_password_hash
 from app.users.internal.pending import (
@@ -37,8 +32,12 @@ from app.users.internal.registration_otp import (
     hash_registration_otp,
     verify_registration_otp,
 )
+from app.users.jobs import (
+    send_registration_otp_email_task,
+    send_welcome_email_task,
+)
+from app.users.models import User
 from app.users.schemas import UserCreate, UserRead
-
 
 logger = EventLogger(__name__)
 

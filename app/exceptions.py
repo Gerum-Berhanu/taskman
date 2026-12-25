@@ -16,7 +16,6 @@ from app.core.request_context import request_id_ctx
 from app.observability.events.http import APP_ERROR, UNHANDLED_ERROR, VALIDATION_ERROR
 from app.observability.log_event import EventLogger
 
-
 logger = EventLogger(__name__)
 
 

@@ -1,9 +1,8 @@
 """Structured app log helper: text line + event/fields for JSON."""
 
-from collections.abc import Callable
 import logging
+from collections.abc import Callable
 from typing import Protocol
-
 
 # Field keys that may contain spaces - always repr in the text line.
 _REPR_KEYS = frozenset({"detail", "subject"})

@@ -8,7 +8,6 @@ from app.core.config import settings
 from app.core.timeutils import UtcDatetime
 from app.users.internal.email_domains import is_email_domain_allowed
 
-
 _SIGNUP_EMAIL_DESCRIPTION = (
     "Must use a server-allowed domain when an allowlist is configured; "
     "unrestricted when the allowlist is empty"

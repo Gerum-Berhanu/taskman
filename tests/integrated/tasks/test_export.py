@@ -2,7 +2,7 @@
 
 import csv
 import io
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -28,7 +28,7 @@ def test_tasks_to_csv_header_and_null_cells() -> None:
     Then it emits CSV_COLUMNS in order and writes null values as empty cells."""
     task_id = uuid4()
     workspace_id = uuid4()
-    created = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+    created = datetime(2026, 1, 15, 12, 0, tzinfo=UTC)
 
     row = Task(
         id=task_id,

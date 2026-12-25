@@ -5,6 +5,9 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 from starlette.status import HTTP_201_CREATED, HTTP_202_ACCEPTED, HTTP_204_NO_CONTENT
 
+from app.auth import service as auth_service
+from app.auth.dependencies import CurrentUserDep
+from app.auth.exceptions import InvalidTokenError
 from app.auth.internal.cookies import (
     DeviceIdCookie,
     RefreshTokenCookie,
@@ -12,9 +15,13 @@ from app.auth.internal.cookies import (
     set_device_cookie,
     set_refresh_cookie,
 )
-from app.auth import service as auth_service
-from app.auth.dependencies import CurrentUserDep
-from app.auth.exceptions import InvalidTokenError
+from app.auth.schemas import (
+    AccessTokenResponse,
+    ClientSessionRead,
+    LoginCredentials,
+    RegisterVerify,
+    RegistrationPendingData,
+)
 from app.infrastructure.database.dependencies import UowDep
 from app.rate_limit.dependencies import (
     AuthLoginLimit,
@@ -24,13 +31,6 @@ from app.rate_limit.dependencies import (
     AuthRegisterVerifyLimit,
     DomainReadLimit,
     DomainWriteLimit,
-)
-from app.auth.schemas import (
-    AccessTokenResponse,
-    ClientSessionRead,
-    LoginCredentials,
-    RegisterVerify,
-    RegistrationPendingData,
 )
 from app.schemas import OperationResponse, OperationStatus
 from app.users import service as users_service

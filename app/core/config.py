@@ -1,7 +1,7 @@
 """Application settings (loaded from environment)."""
 
-from enum import StrEnum
 import os
+from enum import StrEnum
 from typing import Self, TypedDict
 
 from pydantic import Field, field_validator, model_validator

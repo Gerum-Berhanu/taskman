@@ -14,7 +14,6 @@ from app.infrastructure.redis.ops import RedisOps
 from app.observability.events.infra import REDIS_UNAVAILABLE_AT_STARTUP
 from app.observability.log_event import EventLogger
 
-
 logger = EventLogger(__name__)
 
 # Ping / connect failures at startup (redis-py plus socket-level errors).

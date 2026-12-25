@@ -8,65 +8,63 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import col, delete, select
 
-from app.core.config import settings
-from app.core.timeutils import utcnow
 from app.auth.jobs import purge_expired_sessions_task
 from app.auth.models import ClientSession, RefreshToken
-from app.main import app
+from app.core.config import settings
+from app.core.timeutils import utcnow
 from app.infrastructure.database.unit_of_work import UnitOfWork
 from app.infrastructure.messaging.celery_app import celery_app
+from app.main import app
 from app.users.models import User
 
 
 async def _seed_expired_and_live() -> tuple[object, object, object, object]:
     """Create one expired and one live session (each with a refresh token)."""
     session_factory = app.state.test_session_factory
-    async with session_factory() as session:
-        async with UnitOfWork(session) as uow:
-            user = User(email="purge@example.com", hashed_password="not-used")
-            session.add(user)
-            await session.flush()
-            await session.refresh(user)
-            expired = ClientSession(user_id=user.id)
-            live = ClientSession(user_id=user.id)
-            session.add(expired)
-            session.add(live)
-            await session.flush()
+    async with session_factory() as session, UnitOfWork(session):
+        user = User(email="purge@example.com", hashed_password="not-used")
+        session.add(user)
+        await session.flush()
+        await session.refresh(user)
+        expired = ClientSession(user_id=user.id)
+        live = ClientSession(user_id=user.id)
+        session.add(expired)
+        session.add(live)
+        await session.flush()
 
-            expired_token = RefreshToken(
-                client_session_id=expired.id,
-                token_hash=f"expired-{uuid4()}",
-            )
-            live_token = RefreshToken(
-                client_session_id=live.id,
-                token_hash=f"live-{uuid4()}",
-            )
-            session.add(expired_token)
-            session.add(live_token)
-            await session.flush()
-            expired.active_token_id = expired_token.id
-            live.active_token_id = live_token.id
-            await session.flush()
+        expired_token = RefreshToken(
+            client_session_id=expired.id,
+            token_hash=f"expired-{uuid4()}",
+        )
+        live_token = RefreshToken(
+            client_session_id=live.id,
+            token_hash=f"live-{uuid4()}",
+        )
+        session.add(expired_token)
+        session.add(live_token)
+        await session.flush()
+        expired.active_token_id = expired_token.id
+        live.active_token_id = live_token.id
+        await session.flush()
 
-            orm_expired = await session.get(ClientSession, expired.id)
-            assert orm_expired is not None
-            orm_expired.expires_at = utcnow() - timedelta(seconds=1)
-            session.add(orm_expired)
-            await session.flush()
+        orm_expired = await session.get(ClientSession, expired.id)
+        assert orm_expired is not None
+        orm_expired.expires_at = utcnow() - timedelta(seconds=1)
+        session.add(orm_expired)
+        await session.flush()
 
-            return expired.id, expired_token.id, live.id, live_token.id
+        return expired.id, expired_token.id, live.id, live_token.id
 
 
 async def _purge_expired() -> int:
     session_factory = app.state.test_session_factory
-    async with session_factory() as session:
-        async with UnitOfWork(session) as uow:
-            result = await session.exec(
-                delete(ClientSession).where(
-                    col(ClientSession.expires_at) <= utcnow()
-                )
+    async with session_factory() as session, UnitOfWork(session):
+        result = await session.exec(
+            delete(ClientSession).where(
+                col(ClientSession.expires_at) <= utcnow()
             )
-            return result.rowcount or 0
+        )
+        return result.rowcount or 0
 
 
 async def _exists(model: type, identity: object) -> bool:

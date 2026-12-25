@@ -7,7 +7,6 @@ from fastapi import Cookie, Response
 
 from app.core.config import AppEnv, settings
 
-
 RefreshTokenCookie = Annotated[
     str | None,
     Cookie(

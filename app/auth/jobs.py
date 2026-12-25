@@ -19,7 +19,6 @@ from app.observability.events.ops import (
 from app.observability.log_event import EventLogger
 from app.observability.setup import setup_logging
 
-
 logger = EventLogger(__name__)
 
 

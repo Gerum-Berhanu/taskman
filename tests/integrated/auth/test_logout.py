@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from tests.integrated.helpers import (
     _DEVICE_COOKIE,
+    _REFRESH_COOKIE,
     _logout_all_with_only,
     _refresh_with_only,
     assert_httponly_refresh_cookie,

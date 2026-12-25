@@ -8,7 +8,13 @@ from fastapi.testclient import TestClient
 from redis.exceptions import RedisError
 
 from app.core.config import settings
-from tests.integrated.helpers import FIXED_OTP, PASSWORD, login, register, start_register
+from tests.integrated.helpers import (
+    FIXED_OTP,
+    PASSWORD,
+    login,
+    register,
+    start_register,
+)
 
 
 def test_register_and_reject_duplicate_email(client: TestClient) -> None:

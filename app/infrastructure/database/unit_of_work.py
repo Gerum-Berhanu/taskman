@@ -9,7 +9,6 @@ from app.infrastructure.database.session import async_session_factory
 from app.observability.events.ops import AFTER_COMMIT_FAILED
 from app.observability.log_event import EventLogger
 
-
 logger = EventLogger(__name__)
 
 
@@ -19,9 +18,8 @@ async def unit_of_work() -> AsyncIterator["UnitOfWork"]:
 
     Commits on clean exit; rolls back when the block raises.
     """
-    async with async_session_factory() as session:
-        async with UnitOfWork(session) as uow:
-            yield uow
+    async with async_session_factory() as session, UnitOfWork(session) as uow:
+        yield uow
 
 
 class UnitOfWork:

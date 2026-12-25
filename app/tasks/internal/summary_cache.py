@@ -9,7 +9,6 @@ from app.infrastructure.redis.errors import REDIS_DATA_ERRORS
 from app.observability.events.domain import CACHE_BACKEND_ERROR
 from app.observability.log_event import EventLogger
 
-
 logger = EventLogger(__name__)
 
 

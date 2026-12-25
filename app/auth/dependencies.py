@@ -11,7 +11,6 @@ from app.core.request_context import current_user_id_ctx
 from app.infrastructure.database.dependencies import UowDep
 from app.users.schemas import UserRead
 
-
 bearer_scheme = HTTPBearer()
 
 

@@ -1,24 +1,24 @@
 """Per-route Redis rate-limit dependencies and scope presets."""
 
+import math
 from dataclasses import dataclass
 from datetime import timedelta
-import math
 from typing import Any, Literal
 
 from fastapi import Depends, Request
 from redis.exceptions import RedisError
 
+from app.auth.dependencies import CurrentUserDep
 from app.core.config import settings
 from app.exceptions import (
     RateLimitExceededError,
     ServiceUnavailableError,
     UnknownClientError,
 )
-from app.auth.dependencies import CurrentUserDep
 from app.infrastructure.redis.lua_loader import LuaScriptName
-from app.rate_limit.algorithm import HITTERS
 from app.observability.events.http import RATE_LIMIT_BACKEND_ERROR, RATE_LIMIT_EXCEEDED
 from app.observability.log_event import EventLogger
+from app.rate_limit.algorithm import HITTERS
 
 # Redis outages, timeouts, and missing scripts when init failed at startup.
 _BACKEND_ERRORS = (RedisError, TimeoutError, KeyError)
@@ -86,7 +86,7 @@ class _RequireLimit:
                 scope=self.scope,
                 **log_kwargs,
             )
-            raise ServiceUnavailableError
+            raise ServiceUnavailableError from None
 
         if not result.allowed:
             logger.warning(

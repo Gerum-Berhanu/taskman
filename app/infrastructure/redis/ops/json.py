@@ -1,7 +1,7 @@
 """JSON get/set helpers as a RedisClient mixin."""
 
-from collections.abc import Mapping
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from app.infrastructure.redis.ops.protocol import RedisConn

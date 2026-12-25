@@ -3,7 +3,6 @@
 import json
 import logging
 
-
 _DATEFMT = "%Y-%m-%d %H:%M:%SZ"
 _TEXT_FMT = (
     "%(asctime)s | %(levelname)s | %(category)s | %(name)s | %(request_id)s | %(message)s"
