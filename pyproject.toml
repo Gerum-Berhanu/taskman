@@ -31,3 +31,32 @@ entrypoint = "app.main:app"
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+extend-exclude = [
+    "alembic/versions/",
+    "docs/",
+]
+
+[tool.ruff.lint]
+select = [
+    "E4",    # pycodestyle: Import-related conventions and errors
+    "E7",    # pycodestyle: Statement and expression errors
+    "E9",    # pycodestyle: Runtime errors and invalid syntax
+    "F",     # Pyflakes: Undefined names, unused imports, and other code errors
+    "W",     # pycodestyle: Code-style warnings and inconsistencies
+    "I",     # isort: Import sorting and organization
+    "B",     # flake8-bugbear: Common bugs and potentially problematic patterns
+    "UP",    # pyupgrade: Modern Python syntax and practices
+    "SIM",   # flake8-simplify: Unnecessarily complicated code patterns
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
