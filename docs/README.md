@@ -12,7 +12,7 @@ Shared writing and working standards live in the [`docs/standards`](standards/RE
 2. [standards/code-documentation.md](standards/code-documentation.md) - Docstrings and comments.
 3. [standards/conventions.md](standards/conventions.md) - Commits, pull requests, and domain service shape.
 4. [app-structure.md](app-structure.md) - Domain vs shared layout under `app/`, including `internal/`.
-5. [local-development.md](local-development.md) - Run the API, worker, and Beat on the host (development profile; infra may still use containers).
+5. [local-development.md](local-development.md) - Run the API, worker, and Beat on the host, plus lint, format, and tests.
 6. [api-responses.md](api-responses.md) - Shared HTTP response shapes clients and handlers rely on.
 7. [auth.md](auth.md) - Access Bearer + refresh/device cookies, sessions, and email OTP registration.
 8. [email-and-jobs.md](email-and-jobs.md) - Mail transport, Celery/RabbitMQ jobs (OTP, welcome, export, session purge).

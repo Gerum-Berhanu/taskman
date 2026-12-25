@@ -20,7 +20,10 @@ From a clone of this repository:
 
 ```bash
 uv sync
+uv run pre-commit install
 ```
+
+`uv sync` installs dev tools, including Ruff and pre-commit. The hook runs Ruff on commit. Details: [Lint and format](#8-lint-and-format).
 
 ## 2. Environment files
 
@@ -125,6 +128,28 @@ just pytest
 ```
 
 Uses `TASKMAN_ENV=test`. You still need Redis up for tests that touch Redis-backed paths. Rate-limit behavior under pytest: [redis.md](redis.md).
+
+## 8. Lint and format
+
+Ruff is the linter and formatter. Config lives in `pyproject.toml`. The pre-commit hook from [Install](#1-install) runs `ruff check` and `ruff format` on commit.
+
+To run the same checks by hand:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+```
+
+When `ruff check` reports a finding:
+
+1. Read the rule code and the message. Fix the code.
+2. If the finding is marked `[*]`, `uv run ruff check --fix .` may apply the safe fix. Re-run check and format afterward.
+3. Use `# noqa: <CODE>` only when the rule is wrong for that line and a code fix would be worse.
+4. Leave project-wide rule selection in `pyproject.toml`. Do not disable a rule there to land a single change.
+
+When `ruff format --check` fails, run `uv run ruff format .`, review the diff, and stage the result.
+
+If the pre-commit hook fails, fix locally with the commands above, then commit again.
 
 ## What must be up
 
