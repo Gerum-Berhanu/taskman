@@ -44,7 +44,8 @@ Missing or invalid refresh cookie on cookie-auth routes → `401` (`Could not va
 
 ## Browser / SPA notes
 
-- Keep the access token in memory; do not put refresh or `device_id` in `localStorage`.
+- Keep the access token in `localStorage`; do not put refresh or `device_id` in there.
+- Non-browser clients are expected to keep the access token in their own session or environment.
 - Same-origin requests send cookies by default.
 - Cross-origin callers need credentialed fetches and CORS that allows credentials (not configured in this note).
 
