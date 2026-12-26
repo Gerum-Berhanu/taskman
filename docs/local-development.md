@@ -110,10 +110,15 @@ kill -9 <pid>
 
 Run these in separate terminals (exactly **one** Beat per environment). On Windows use `--pool=solo` for the worker; on Unix you may omit it.
 
+Beat writes `celerybeat-schedule` (plus `-wal` and `-shm`) in the current directory unless `--schedule` sets another path. `var/` is gitignored:
+
 ```bash
+mkdir -p var
 uv run celery -A app.infrastructure.messaging.celery_app worker --loglevel=INFO --pool=solo
-uv run celery -A app.infrastructure.messaging.celery_app beat --loglevel=INFO
+uv run celery -A app.infrastructure.messaging.celery_app beat --loglevel=INFO --schedule=var/celerybeat-schedule
 ```
+
+On Windows PowerShell, create the folder with `mkdir var` if it is missing.
 
 Which jobs they run, publish failures, and manual purge: [email-and-jobs.md](email-and-jobs.md#celery--rabbitmq).
 
