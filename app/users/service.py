@@ -20,7 +20,7 @@ from app.users.exceptions import (
     RegistrationOtpInvalidError,
 )
 from app.users.internal.email_domains import is_email_domain_allowed
-from app.users.internal.passwords import get_password_hash
+from app.users.internal.passwords import get_password_hash, verify_password
 from app.users.internal.pending import (
     clear_pending,
     create_pending,
@@ -40,6 +40,8 @@ from app.users.models import User
 from app.users.schemas import UserCreate, UserRead
 
 logger = EventLogger(__name__)
+# Dummy hash so missing-user login still runs verify_password (uniform timing).
+_DUMMY_HASH = get_password_hash("__timing_guard__")
 
 
 async def get(uow: UnitOfWork, user_id: UUID) -> User | None:
@@ -49,6 +51,17 @@ async def get(uow: UnitOfWork, user_id: UUID) -> User | None:
 async def get_by_email(uow: UnitOfWork, email: str) -> User | None:
     result = await uow.session.exec(select(User).where(User.email == email))
     return result.first()
+
+
+async def verify_credentials(uow: UnitOfWork, email: str, password: str) -> User | None:
+    """Return the user when email and password match, else None."""
+    user = await get_by_email(uow, email)
+    if not user:
+        verify_password(password, _DUMMY_HASH)
+        return None
+    if not verify_password(password, user.hashed_password):
+        return None
+    return user
 
 
 async def set_is_active(

@@ -29,12 +29,9 @@ from app.observability.events.domain import (
 )
 from app.observability.log_event import EventLogger
 from app.users import service as users_service
-from app.users.internal.passwords import get_password_hash, verify_password
 from app.users.schemas import UserRead
 
 logger = EventLogger(__name__)
-# Dummy hash so missing-user login still runs verify_password (uniform timing).
-_DUMMY_HASH = get_password_hash("__timing_guard__")
 
 
 def _clip(value: str | None, max_len: int) -> str | None:
@@ -44,11 +41,8 @@ def _clip(value: str | None, max_len: int) -> str | None:
 
 
 async def _authenticate(uow: UnitOfWork, email: EmailStr, password: str):
-    user = await users_service.get_by_email(uow, email)
-    if not user:
-        verify_password(password, _DUMMY_HASH)
-        raise InvalidCredentialsError
-    if not verify_password(password, user.hashed_password) or not user.is_active:
+    user = await users_service.verify_credentials(uow, email, password)
+    if user is None or not user.is_active:
         raise InvalidCredentialsError
     return user
 
