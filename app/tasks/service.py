@@ -86,10 +86,17 @@ async def get(uow: UnitOfWork, workspace_id: UUID, task_id: UUID) -> TaskRead:
 
 
 async def list_all(uow: UnitOfWork, workspace_id: UUID) -> list[TaskRead]:
+    activity = func.coalesce(Task.updated_at, Task.created_at)
+    # coalesce so None values are jumped
     result = await uow.session.exec(
         select(Task)
         .where(Task.workspace_id == workspace_id)
-        .order_by(col(Task.created_at), col(Task.title), col(Task.id))
+        .order_by(
+            activity.desc(),
+            col(Task.created_at).desc(),
+            col(Task.title),
+            col(Task.id).desc(),
+        )
     )
     return [_to_read(task) for task in result.all()]
 
