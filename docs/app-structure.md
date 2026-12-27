@@ -43,6 +43,11 @@ Each module there is one named concern (e.g. `passwords.py`, `refresh_tokens.py`
 `summary_cache.py`). Do not add catch-all modules (`utils.py`, `helpers.py`, `misc.py`).
 If a helper does not belong in an existing concern module, add a new one.
 
+### Cross-domain imports
+
+- **Public surface:** other domains may import `service`, `schemas`, `exceptions`, and `dependencies`.
+- **Private internals:** do not import another domain's `models` or `internal/`.
+
 ## Domain services
 
 Service API shape (public vs private, UnitOfWork) lives in [conventions.md](standards/conventions.md).
