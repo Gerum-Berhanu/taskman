@@ -1,10 +1,11 @@
 """User queries and registration use cases."""
 
+from collections.abc import Collection
 from uuid import UUID
 
 from celery.exceptions import OperationalError
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.auth.schemas import RegisterVerify
 from app.core.config import settings
@@ -46,6 +47,13 @@ _DUMMY_HASH = get_password_hash("__timing_guard__")
 
 async def get(uow: UnitOfWork, user_id: UUID) -> User | None:
     return await uow.session.get(User, user_id)
+
+
+async def list_by_ids(uow: UnitOfWork, user_ids: Collection[UUID]) -> list[User]:
+    if not user_ids:
+        return []
+    result = await uow.session.exec(select(User).where(col(User.id).in_(user_ids)))
+    return list(result.all())
 
 
 async def get_by_email(uow: UnitOfWork, email: str) -> User | None:

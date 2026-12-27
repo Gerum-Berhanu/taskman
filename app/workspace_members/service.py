@@ -15,6 +15,7 @@ from app.users.exceptions import UserNotFoundError
 from app.workspace_members.exceptions import MembershipAlreadyExistsError
 from app.workspace_members.models import WorkspaceMember
 from app.workspace_members.schemas import (
+    MemberInfoRead,
     WorkspaceMemberCreate,
     WorkspaceMemberRead,
     WorkspaceMemberRole,
@@ -87,6 +88,31 @@ async def list_user_memberships(
         select(WorkspaceMember).where(WorkspaceMember.user_id == user_id)
     )
     return list(result.all())
+
+
+async def list_members_info(
+    uow: UnitOfWork, workspace_id: UUID
+) -> list[MemberInfoRead]:
+    """Return the workspace's members with their emails, earliest joined first."""
+    result = await uow.session.exec(
+        select(WorkspaceMember)
+        .where(WorkspaceMember.workspace_id == workspace_id)
+        .order_by(col(WorkspaceMember.joined_at), col(WorkspaceMember.user_id))
+    )
+    members = result.all()
+    users = await users_service.list_by_ids(uow, [m.user_id for m in members])
+    emails = {user.id: user.email for user in users}
+    return [
+        MemberInfoRead(
+            user_id=member.user_id,
+            email=emails[member.user_id],
+            role=WorkspaceMemberRole(member.role),
+            joined_at=member.joined_at,
+        )
+        for member in members
+        # A user deleted between the two queries has no email to show.
+        if member.user_id in emails
+    ]
 
 
 async def list_in_workspace(

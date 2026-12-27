@@ -10,6 +10,7 @@ from app.rate_limit.dependencies import DomainReadLimit, DomainWriteLimit
 from app.workspace_members import service as members_service
 from app.workspace_members.dependencies import RequireRole
 from app.workspace_members.schemas import (
+    MemberInfoRead,
     WorkspaceMemberCreate,
     WorkspaceMemberRead,
     WorkspaceMemberRole,
@@ -45,6 +46,22 @@ async def list_workspaces(
     uow: UowDep,
 ) -> list[WorkspaceRead]:
     return await workspaces_service.list_by_user(uow, current_user.id)
+
+
+@router.get(
+    "/{workspace_id}/members",
+    response_model=list[MemberInfoRead],
+    dependencies=[
+        DomainReadLimit,
+        Depends(RequireRole(WorkspaceMemberRole.VIEWER)),
+    ],
+)
+async def list_workspace_members(
+    workspace_id: UUID4,
+    uow: UowDep,
+) -> list[MemberInfoRead]:
+    """List members with their emails and roles. Requires viewer or higher."""
+    return await members_service.list_members_info(uow, workspace_id)
 
 
 @router.post(
