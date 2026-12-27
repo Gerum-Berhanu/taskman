@@ -20,7 +20,6 @@ from app.workspace_members.schemas import (
     WorkspaceMemberRole,
 )
 from app.workspaces.exceptions import WorkspaceForbiddenError
-from app.workspaces.models import Workspace
 
 logger = EventLogger(__name__)
 
@@ -33,8 +32,9 @@ async def create(
     uow: UnitOfWork, workspace_id: UUID, payload: WorkspaceMemberCreate
 ) -> WorkspaceMemberRead:
     """Add a member. Missing workspace is treated as forbidden, not not-found."""
-    if await uow.session.get(Workspace, workspace_id) is None:
-        raise WorkspaceForbiddenError
+    from app.workspaces import service as workspaces_service
+
+    await workspaces_service.get(uow, workspace_id)
     user = await users_service.get(uow, payload.user_id)
     if user is None:
         raise UserNotFoundError
